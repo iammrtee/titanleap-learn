@@ -1,10 +1,10 @@
 { // TitanLeap Learn: pages, progress, saving
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), home = $('#home');
-const P = Object.fromEntries(PATHS.map(p => [p.id, p]));
+const P = Object.setPrototypeOf(Object.fromEntries(PATHS.map(p => [p.id, p])), null);
 
 /* ── Lessons written by TitanLeap: motion design and the ways to earn ── */
 CLIENTS[1].v = ['upwork5'];
-const L = {}; LESSONS.forEach(l => L[l.id] = l);
+const L = Object.create(null); LESSONS.forEach(l => L[l.id] = l);
 const SETS = { hire: ['Get hired', HIRED], client: ['Get clients', CLIENTS], grow: ['Grow a business', GROW], safe: ['Stay safe', [SAFE]] };
 for (const [k, [, a]] of Object.entries(SETS)) a.forEach((l, i) => { l.id = `${k}-${i + 1}`; L[l.id] = l; });
 const siblings = id => id.startsWith('a1-') ? LESSONS.filter(l => l.id.split('-')[1] === id.split('-')[1]) : SETS[id.split('-')[0]][1];
@@ -25,9 +25,14 @@ const vurl = v => V[v][0].startsWith('PL') ? `https://www.youtube.com/playlist?l
 /* ── Saved progress: this browser always, plus the learner’s private record when signed in ── */
 const LS = 'titanleap-learn-v1', blank = () => ({ done: {}, work: {}, draft: {}, fill: {}, days: {}, seen: {}, plan: null, name: '', asked: 0 });
 let st = blank(); try { st = { ...st, ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch {}
-let mine = null, tmr, busy = false, again = false, videos = {}, db = null, owner = false, sample = null, dl = null; const aiReady = [];
+{ // saved data can be damaged: keep what is usable
+  const ob = x => x && typeof x === 'object' && !Array.isArray(x); for (const k of ['done', 'work', 'draft', 'fill', 'days', 'seen']) if (!ob(st[k])) st[k] = {};
+  for (const k of ['work', 'draft']) for (const i in st[k]) if (!ob(st[k][i])) delete st[k][i]; if (!ob(st.plan) || !P[st.plan.id]) st.plan = null; else if (!(st.plan.h > 0)) st.plan.h = 5; if (typeof st.name !== 'string') st.name = '';
+}
+let kept = true, mine = null, tmr, busy = false, again = false, videos = {}, db = null, owner = false, sample = null, dl = null; const aiReady = [];
 async function push() { if (!mine) return; if (busy) { again = true; return; } busy = true; try { await mine.set(JSON.parse(JSON.stringify(st))); } catch {} busy = false; if (again) { again = false; push(); } }
-function save() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch {} clearTimeout(tmr); tmr = setTimeout(push, 900); }
+function save() { try { localStorage.setItem(LS, JSON.stringify(st)); kept = true; } catch { kept = false; } clearTimeout(tmr); tmr = setTimeout(push, 900); return kept || !!mine; }
+const NOSAVE = 'This browser can’t save your work. Copy it somewhere safe.';
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const S = {
   get st() { return st; }, save,
@@ -97,7 +102,7 @@ $('#fnd').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 finder();
 // The questions open by themselves once, on a first visit to the home page. After that, only when asked for.
 const ask = $('#ask'), openAsk = () => { if (ask.open) return; if (an.length === 3) an = []; st.asked = 1; save(); finder(); ask.showModal(); $('#fnd .qn').focus({ preventScroll: true }); };
-$('#askx').onclick = () => ask.close(); ask.onclick = e => { if (e.target === ask) ask.close(); }; ask.addEventListener('close', () => { if (view === 'home') drawHome(); });
+$('#askx').onclick = () => ask.close(); ask.onclick = e => { if (e.target === ask) ask.close(); }; ask.addEventListener('close', () => { if (view !== 'home') return; drawHome(); $('#cta .btn').focus({ preventScroll: true }); });
 document.addEventListener('click', e => { if (e.target.closest('[data-ask]')) { e.preventDefault(); openAsk(); } });
 setTimeout(() => { if (view === 'home' && !st.asked && !st.plan && !Object.keys(st.work).length && scrollY < 200) openAsk(); }, 1500);
 
@@ -140,10 +145,10 @@ const extra = k => safe(videos[k]) ? vitem(ytId(videos[k]), esc(videos[k]), 'Ext
 document.addEventListener('submit', async e => { const f = e.target.closest('.own'); if (!f) return; e.preventDefault(); const u = f.querySelector('input').value.trim(), p = f.querySelector('p'); if (u && !safe(u)) { p.textContent = 'Use a full link that starts with https://'; return; } try { await db.doc('videos/' + f.dataset.v).set({ url: u }); videos[f.dataset.v] = u; p.textContent = u ? 'Saved. Learners will see it.' : 'Removed.'; } catch { p.textContent = 'That didn’t save. Try again.'; } });
 const workForm = (k, make, own) => { const d = st.draft[k] || st.work[k] || {}; return `<section class="task"><h2>${own ? 'Portfolio piece' : 'Make this'}</h2><p>${make}</p><details class="sv"${st.work[k] || st.draft[k] ? ' open' : ''}><summary class="btn">I made it</summary><form class="wf" data-k="${k}"><label for="l-${k}">Link to your work</label><input class="in" id="l-${k}" name="link" type="url" placeholder="https://" value="${esc(d.link || '')}"><label for="n-${k}">What did you make, and what did you learn?</label><textarea id="n-${k}" name="note" rows="3">${esc(d.note || '')}</textarea><button class="btn">${st.work[k] ? 'Update my project' : 'Save my project'}</button><p role="status" style="margin-top:10px;font-weight:650">${st.work[k] ? 'Saved. This stage is done.' : ''}</p></form></details></section>`; };
 document.addEventListener('input', e => { const f = e.target.closest('.wf'); if (f) { st.draft[f.dataset.k] = { link: f.link.value, note: f.note.value }; save(); } });
-document.addEventListener('submit', e => { const f = e.target.closest('.wf'); if (!f) return; e.preventDefault(); const k = f.dataset.k, fresh = !st.work[k], link = f.link.value.trim(), note = f.note.value.trim(), s = f.querySelector('[role=status]'); if (!link && !note) return s.textContent = 'Add a link or a few words first.'; if (link && !safe(link)) return s.textContent = 'Use a full link that starts with https://'; st.work[k] = { link, note, at: Date.now() }; delete st.draft[k]; st.days[today()] = 1; save(); s.textContent = 'Saved. This stage is done.'; f.querySelector('.btn').textContent = 'Update my project';
+document.addEventListener('submit', e => { const f = e.target.closest('.wf'); if (!f) return; e.preventDefault(); const k = f.dataset.k, fresh = !st.work[k], link = f.link.value.trim(), note = f.note.value.trim(), s = f.querySelector('[role=status]'); if (!link && !note) return s.textContent = 'Add a link or a few words first.'; if (link && !safe(link)) return s.textContent = 'Use a full link that starts with https://'; st.work[k] = { link, note, at: Date.now() }; delete st.draft[k]; st.days[today()] = 1; s.textContent = save() ? 'Saved. This stage is done.' : NOSAVE; f.querySelector('.btn').textContent = 'Update my project';
   const dt = f.closest('.sg'); if (dt) { dt.querySelector('.tk').classList.add('d'); const p = P[k.slice(0, k.lastIndexOf('-'))]; if (fresh) { const v = document.createElement('div'); v.className = 'hop'; f.closest('.task').append(v); stair(v, p.s.length, doneN(p), doneN(p) - 1); v.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
     const nn = nextS(p); if (nn && st.plan?.id === p.id) { $('#sp').textContent = `Go to stage ${nn.i + 1}`; const o = $('#stp'); if (o) stair(o, p.s.length, doneN(p)); }
-    if (!nextS(p)) { const h = location.hash; setTimeout(() => location.hash === h && route(true), RM || !fresh ? 0 : 2600); } else if (!fresh) { const nx = dt.nextElementSibling; if (nx?.classList.contains('sg') && !st.work[`${p.id}-${+k.slice(k.lastIndexOf('-') + 1) + 1}`]) nx.open = true; } } });
+    if (!nextS(p)) { const h = location.hash; setTimeout(() => { if (location.hash !== h) return; route(true); const r = $('#rec'), t = r.querySelector('h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); r.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); }, RM || !fresh ? 0 : 2600); } else if (!fresh) { const nx = dt.nextElementSibling; if (nx?.classList.contains('sg') && !st.work[`${p.id}-${+k.slice(k.lastIndexOf('-') + 1) + 1}`]) nx.open = true; } } });
 function vPath(arg) {
   const [id, at] = arg.split('-');
   const p = P[id]; if (!p) return vPaths(); const ss = stages(p), n = nextS(p), h = st.plan?.id === id ? st.plan.h : 5, onIt = st.plan?.id === id;
@@ -224,24 +229,30 @@ function vTeachers() {
 function vPlan() {
   const p = st.plan && P[st.plan.id], n = p && nextS(p), W = Object.entries(st.work).sort((a, b) => b[1].at - a[1].at), act = PATHS.filter(x => doneN(x) || x === p), days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return `<div><i class="${st.days[today(d)] ? 'on' : ''}"></i>${d.toLocaleDateString(undefined, { weekday: 'short' })}</div>`; }).join('');
   const lab = k => { if (k.startsWith('L-')) return [L[k.slice(2)]?.t || 'Practice', '#lesson-' + k.slice(2)]; const i = k.lastIndexOf('-'), q = P[k.slice(0, i)]; return q ? [q.s[+k.slice(i + 1)]?.[0] || q.t, `#path-${q.id}-${+k.slice(i + 1) + 1}`] : ['Practice', '#paths']; };
-  app.innerHTML = `<div class="now"><div class="w"><div><h1 tabindex="-1">My plan</h1><p>${n ? `${p.t}, stage ${n.i + 1}: ${n.t}.` : p ? `You finished ${p.t}. Now choose how to earn from it.` : 'Answer three questions and your path will wait for you here.'}</p><a class="btn gold"${p ? '' : ' data-ask'} href="${n ? `#path-${p.id}-${n.i + 1}` : p ? '#earn' : '#home'}">${n ? 'Continue' : p ? 'See ways to earn' : 'Find my path'}</a></div><div id="stp"></div></div></div>
+  app.innerHTML = `<div class="now"><div class="w"><div><h1 tabindex="-1">My plan</h1><p>${n ? `${p.t}, stage ${n.i + 1}: ${n.t}.` : p ? `You finished ${p.t}. Now choose how to earn from it.` : 'Answer three questions and your path will wait for you here.'}</p><a class="btn gold"${p ? '' : ' data-ask'} href="${n ? `#path-${p.id}-${n.i + 1}` : p ? '#earn' : '#home'}">${n ? 'Continue' : p ? 'See ways to earn' : 'Find my path'}</a>${p ? '<button type="button" class="txb" data-ask>Choose again</button>' : ''}</div><div id="stp"></div></div></div>
   <div class="w band">${act.length ? `<h2>Your paths</h2><div class="pl">${act.map(c => `<a href="#path-${c.id}">${cov(c.id, '')}<div><h3>${c.t}</h3><div class="bar"><i style="width:${100 * doneN(c) / c.s.length}%"></i></div><p class="soft">${doneN(c)} of ${c.s.length} projects done</p></div></a>`).join('')}</div>` : ''}
-  <h2 style="margin-top:${act.length ? 72 : 0}px">Your work</h2>${W.length ? `<ul class="wrk">${W.map(([k, w]) => { const [t, h] = lab(k); return `<li><h3>${t}</h3>${w.note ? `<p>${esc(w.note)}</p>` : ''}<div class="row" style="margin-top:12px">${safe(w.link) ? `<a class="link" href="${esc(w.link)}" target="_blank" rel="noopener">Open work</a>` : ''}<a class="link" href="${esc(h)}">Edit</a></div></li>`; }).join('')}</ul>` : '<p style="margin-top:14px">Every stage ends with something to make. Save it there and your portfolio builds up here.</p>'}<p class="soft" style="margin-top:56px;font-size:16px">${mine ? 'Saved to your account. Only you can see it.' : 'Saved in this browser only.'}</p></div>`;
+  <h2 style="margin-top:${act.length ? 72 : 0}px">Your work</h2>${W.length ? `<ul class="wrk">${W.map(([k, w]) => { const [t, h] = lab(k); return `<li><h3>${t}</h3>${w.note ? `<p>${esc(w.note)}</p>` : ''}<div class="row" style="margin-top:12px">${safe(w.link) ? `<a class="link" href="${esc(w.link)}" target="_blank" rel="noopener">Open work</a>` : ''}<a class="link" href="${esc(h)}">Edit</a></div></li>`; }).join('')}</ul>` : '<p style="margin-top:14px">Every stage ends with something to make. Save it there and your portfolio builds up here.</p>'}<p class="soft" style="margin-top:56px;font-size:16px">${mine ? 'Saved to your account. Only you can see it.' : kept ? 'Saved in this browser only.' : NOSAVE}</p></div>`;
   stair($('#stp'), p ? p.s.length : 4, p ? doneN(p) : 0);
 }
 
 /* ── Router ── */
-let view = ''; const VIEWS = { paths: vPaths, path: vPath, lesson: vLesson, earn: vEarn, hub: vHub, teachers: vTeachers, plan: vPlan };
+let view = ''; const VIEWS = { __proto__: null, paths: vPaths, path: vPath, lesson: vLesson, earn: vEarn, hub: vHub, teachers: vTeachers, plan: vPlan };
 function route(soft) {
   const h = location.hash.slice(1) || 'home', [v, ...r] = h.split('-'), arg = r.join('-'), isHome = !VIEWS[v]; clearLoops(); view = isHome ? 'home' : v;
-  home.hidden = !isHome; app.hidden = isHome; if (isHome) { app.innerHTML = ''; drawHome(); } else VIEWS[v](arg); footer();
+  home.hidden = !isHome; app.hidden = isHome; if (!isHome) $('#line').innerHTML = ''; if (isHome) { app.innerHTML = ''; drawHome(); } else VIEWS[v](arg); footer();
   const nav = { path: '#paths', lesson: arg.startsWith('a1-') ? '#paths' : '#earn' }[v] || '#' + v;
   document.querySelector('.top nav').classList.toggle('off', isHome);
   document.querySelectorAll('.top nav a').forEach(a => a.hash === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const h1 = !isHome && app.querySelector('h1'); document.title = h1 ? `${h1.textContent}, TitanLeap Learn` : 'TitanLeap Learn';
   if (soft !== true) { scrollTo(0, 0); (isHome ? home : app).querySelector('h1')?.focus({ preventScroll: true }); }
 }
 document.addEventListener('click', e => { const c = e.target.closest('a.card'); if (!c) return; document.querySelectorAll('svg.cov').forEach(s => s.style.viewTransitionName = ''); c.querySelector('svg.cov').style.viewTransitionName = 'cover'; }, true);
-addEventListener('hashchange', () => { ask.close();  if (document.startViewTransition && !RM) document.startViewTransition(() => route()); else route(); }); route(true);
+// Back and Forward return to where you were on the page.
+history.scrollRestoration = 'manual'; const pos = {}; let cur;
+const mark = () => { const old = history.state?.k; cur = old || Date.now() + '-' + Math.random(); if (!old) history.replaceState({ k: cur }, ''); return old; };
+mark(); addEventListener('scroll', () => { if (history.state?.k === cur) pos[cur] = scrollY; }, { passive: true });
+addEventListener('hashchange', () => { ask.close(); const y = mark() ? pos[cur] : undefined, go = () => { route(); if (y !== undefined) { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y))); } };
+  if (document.startViewTransition && !RM) { const t = document.startViewTransition(go); t.ready.catch(() => {}); t.finished.catch(() => {}); } else go(); }); route(true);
 
 /* ── Account features: light up when available ── */
 const use = async n => { try { return await window.claude?.use(n) || null; } catch { return null; } };

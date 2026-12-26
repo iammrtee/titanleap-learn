@@ -90,7 +90,7 @@ function heroLeap(stage) {
     if (!hop && queue.length) { const to = queue.shift(); hop = { a: at, b: to, t0: t + 120, d: to === 4 ? 820 : 560 }; }
     let [x, y] = spot(at), sx = 1, sy = 1;
     if (hop) { const u = RM ? 1 : clamp((t - hop.t0) / hop.d, 0, 1), A = spot(hop.a), B = spot(hop.b), h = (hop.b === 4 ? .42 : .24) * H; x = lerp(A[0], B[0], u); y = lerp(A[1], B[1], u) - h * 4 * u * (1 - u); const v = Math.abs(1 - 2 * u); sy = 1 + .22 * v * (u > 0 && u < 1 ? 1 : 0); sx = 1 / sy; if (u >= 1) { at = hop.b; hop.land = t; if (at === 4 && !RM) burst(B); hop = null; sq = t; } }
-    else { const q = clamp((t - sq) / 420, 0, 1); sy = 1 - .3 * Math.exp(-5 * q) * Math.cos(q * 14) * (q < 1 ? 1 : 0); sx = 1 / sy; if (!RM && !n && q >= 1) { const c = t % 2600; if (c < 620) { const u = c / 620; y -= H * .13 * 4 * u * (1 - u); } } }
+    else { const q = RM ? 1 : clamp((t - sq) / 420, 0, 1); sy = 1 - .3 * Math.exp(-5 * q) * Math.cos(q * 14) * (q < 1 ? 1 : 0); sx = 1 / sy; if (!RM && !n && q >= 1) { const c = t % 2600; if (c < 620) { const u = c / 620; y -= H * .13 * 4 * u * (1 - u); } } }
     ball.setAttribute('transform', `translate(${x} ${y + (1 - sy) * (W < 640 ? 12 : 19)}) scale(${sx} ${sy})`);
     if (bits.length) { bits = bits.filter(b => (b.l -= dt) > 0); for (const b of bits) { b.v += dt * .0011; b.x += b.u * dt; b.y += b.v * dt; b.r += b.w * dt; } svg.querySelector('.cf').innerHTML = bits.map(b => `<path fill="${b.c}" opacity="${Math.min(1, b.l / 400)}" transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.r.toFixed(0)})" d="M-5 -3h10v6h-10z"/>`).join(''); }
   }
