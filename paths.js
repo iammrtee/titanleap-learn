@@ -17,13 +17,13 @@ const V = {
   excelpro: ['pCJ15nGFgVg', 'Excel for Data Analytics', 'Luke Barousse', 'LukeBarousse', 660],
   sql: ['7mz73uXD9DA', 'SQL for Data Analytics', 'Luke Barousse', 'LukeBarousse', 249],
   sqlfull: ['HXV3zeQKqGY', 'SQL Tutorial: Full Database Course', 'freeCodeCamp', 'freecodecamp', 261],
-  alex: ['PLUaB-1hjhk8FE_XZ87vPPSfHqb6OcM0cF', 'Data Analyst Bootcamp (84-video playlist)', 'Alex The Analyst', 'AlexTheAnalyst', 0, 'rGx1QNdYzvs'],
+  alex: ['PLUaB-1hjhk8FE_XZ87vPPSfHqb6OcM0cF', 'Data Analyst Bootcamp (84-video playlist)', 'Alex The Analyst', 'AlexTheAnalyst', 0, 'rGx1QNdYzvs', 1200],
   pydata: ['r-uOLxNrNk8', 'Data Analysis with Python', 'freeCodeCamp', 'freecodecamp', 262],
   stats: ['xxpc-HPKN28', 'Statistics: A Full University Course', 'freeCodeCamp', 'freecodecamp', 495],
   gcyber: ['_DVVNOGYtmU', 'Cybersecurity for Beginners', 'Grow with Google', 'growwithgoogle', 75],
   network: ['qiQR5rTSshw', 'Computer Networking Course', 'freeCodeCamp', 'freecodecamp', 565],
   linux: ['sWbUDq4S6Y8', 'Introduction to Linux', 'Beau Carnes, freeCodeCamp', 'freecodecamp', 368],
-  messer: ['PLG49S3nxzAnl4QDVqK-hOnoqcSKEIDDuv', 'CompTIA SY0-701 Security+ Training Course (playlist)', 'Professor Messer', 'professormesser', 0, 'KiEptGbnEBc'],
+  messer: ['PLG49S3nxzAnl4QDVqK-hOnoqcSKEIDDuv', 'CompTIA SY0-701 Security+ Training Course (playlist)', 'Professor Messer', 'professormesser', 0, 'KiEptGbnEBc', 900],
   hack: ['3Kq1MIfTWCE', 'Full Ethical Hacking Course', 'freeCodeCamp', 'freecodecamp', 891],
   html: ['mU6anWqZJcc', 'Learn HTML5 and CSS3 From Scratch', 'freeCodeCamp', 'freecodecamp', 691],
   js: ['PkZNo7MFNFg', 'Learn JavaScript: Full Course for Beginners', 'Beau Carnes, freeCodeCamp', 'freecodecamp', 207],
@@ -76,7 +76,7 @@ const PATHS = [
       ['Know what the tools are good at', ['uselm'], 'Test the same three tasks in two different AI tools. Write down which one won each, and why.', 'Give each tool a question you already know the answer to. Note how it behaves when it is wrong.', ['deeplm']],
       ['Check everything', [], 'Take a one-page AI answer and mark every fact. Find a source for each one, or cross it out.', 'Ask the AI for its sources. Open each one. Some will not say what it claims.'],
       ['Make a playbook', [], 'Write a two-page guide to using AI for one job: five prompts, what to check and what never to paste in.', 'Give your guide to someone else. If they get stuck, fix the guide.']] },
-{ id: 'auto', g: 'ai', t: 'AI automation', dev: 1, out: 'Connect apps and AI so that boring work does itself.', sell: 'One automation for a local business, such as replies to enquiries', role: 'Automation assistant, no-code developer, operations',
+{ id: 'auto', min: 4, g: 'ai', t: 'AI automation', dev: 1, out: 'Connect apps and AI so that boring work does itself.', sell: 'One automation for a local business, such as replies to enquiries', role: 'Automation assistant, no-code developer, operations',
   ai: 'This is the job AI created. The value is in finding the right process to automate and noticing when it breaks.',
   lab: 'flow',
   s: [['Map a boring process', ['prompt41'], 'Watch someone do a repeated task. Draw every step and mark the ones that need a human.', 'Describe the process to an AI tool and ask which step is most likely to fail.'],
@@ -91,7 +91,7 @@ const PATHS = [
       ['Dashboards that get read', ['alex'], 'Follow the Power BI or Tableau videos in this playlist. Build a one-page dashboard with no more than four charts.', 'Ask AI what a busy owner would not understand on your page. Fix that part.'],
       ['Python, then a real client', ['pydata'], 'Analyse real numbers for a real organisation. Deliver one page: what you found, and what they should do.', 'Ask AI to argue against your conclusion. Answer its best point.', ['stats']]] },
 { id: 'cyber', g: 'data', t: 'Cyber security', dev: 2, out: 'Protect people and systems, and explain risk in plain words.', sell: 'A safety check for a small office: passwords, backups, phishing', role: 'SOC analyst, IT support, security assistant',
-  ai: 'Attackers use AI too, so fake messages now look perfect. People who can think through what happened are needed more, not less.',
+  ai: 'Attackers use AI too, so fake messages now look perfect. Your job is to think through what really happened.',
   lab: 'phish',
   s: [['How attacks work', ['gcyber'], 'Turn on two-step sign-in for your own accounts. Then write a one-page safety guide for your family.', 'Ask AI to write a convincing fake message for your guide. List the signs that still give it away.'],
       ['How networks work', ['network'], 'Draw your home or hub network: every device, how it connects and what could go wrong.', 'Ask AI to quiz you on ports and addresses until you get ten right in a row.'],
@@ -112,7 +112,7 @@ const PATHS = [
       ['Save your work and ship', ['git', 'vibeship'], 'Put your app online with a link. Watch three people use it without helping them.', 'Paste in what confused them and fix one thing at a time.'],
       ['Make it safe and useful', [], 'Fix the top three problems. Add a page that says what data you keep. Get ten people to use it.', 'Ask AI to look for security problems. Take every one seriously before you take real customer data.']] },
 { id: 'web', g: 'build', t: 'Web development', dev: 1, out: 'Build websites by hand and understand every line.', sell: 'A one-page website for a local business', role: 'Front-end developer, web designer, WordPress support',
-  ai: 'AI writes code quickly and breaks it quickly. Developers who understand the page can fix it, and those are the ones who stay employed.',
+  ai: 'AI writes code quickly and breaks it quickly. You need to understand the page to fix it.',
   lab: 'layout',
   s: [['HTML and CSS', ['html'], 'Build a one-page site for a real place near you. It must look right on a phone.', 'Build it by hand first. Then ask AI to review it and explain each suggestion.'],
       ['JavaScript', ['js'], 'Add something that works to your page: a price calculator, a form or a filter.', 'Ask AI for hints, not answers, until you have tried for 20 minutes.'],
@@ -133,7 +133,7 @@ const PATHS = [
       ['Make posts people stop for', ['canva'], 'Make a week of posts for that business: seven designs, one style, one offer.', 'Ask AI for 20 headlines. Keep the two a real person would say.'],
       ['Run an ad with a small budget', ['fbads'], 'Plan one ad: the offer, the picture, the audience and the most you will spend. Report what happened.', 'Give AI your results and ask for three possible reasons. Test one.']] },
 { id: 'va', g: 'biz', t: 'Virtual assistant', dev: 3, out: 'Run a busy person’s inbox, calendar and small tasks from anywhere.', sell: 'Five hours a week of inbox and calendar help', role: 'Virtual assistant, customer support, executive assistant',
-  ai: 'Simple typing jobs are fading. An assistant who runs five AI tools and never drops a task is worth more than before.',
+  ai: 'Simple typing jobs are fading. Learn to run the AI tools and catch what they miss.',
   lab: 'inbox',
   s: [['What the job is', ['va34', 'va24'], 'Choose three services you can offer. Write what each one includes, and what it doesn’t.', 'Ask AI to play a difficult client. Practise saying no politely.'],
       ['Set up like a professional', ['va85'], 'Write a one-page welcome guide for a new client: your hours, how to reach you, how you report.', 'Draft it with AI, then cut it by half.'],
@@ -153,7 +153,7 @@ const PATHS = [
       ['Canva', ['canva'], 'Design a flyer, three posts and a price list for one real business.', 'Use AI to make ten background ideas. Keep one, and be able to say why.'],
       ['Figma', ['figma'], 'Design three screens for an app you wish existed. Make them clickable.', 'Ask AI to try completing a task from your screens. Fix where it gets lost.', ['figma10']],
       ['A brand for someone real', [], 'Give a small business a logo, two colors, two fonts and five templates they can edit.', 'Check with AI and an image search that your logo doesn’t look like somebody else’s.']] },
-{ id: 'video', g: 'make', t: 'Video and content creation', dev: 'phone', out: 'Film, edit and post short videos people finish watching.', sell: 'Four short videos a month for a local business', role: 'Video editor, content creator, social media manager',
+{ id: 'video', min: 5, g: 'make', t: 'Video and content creation', dev: 'phone', out: 'Film, edit and post short videos people finish watching.', sell: 'Four short videos a month for a local business', role: 'Video editor, content creator, social media manager',
   ai: 'AI can cut the silences and add captions. It can’t go to the shop, ask the question and catch the honest answer.',
   lab: 'cut',
   s: [['Your first edit', ['capcut27'], 'Film one tip you know well. Edit it to under 30 seconds on your phone.', 'Use automatic captions, then correct every mistake.'],
@@ -220,6 +220,9 @@ const GROW = [
 
 // What to sell first, matched to a path
 const EARN = [
-  ['A monthly sales report for a shop', 'data'], ['Replies and bookings that send themselves', 'auto'], ['More customers for a local business', 'mkt'],
-  ['Someone’s inbox and calendar', 'va'], ['A safety check for a small office', 'cyber'], ['A template or guide of your own', 'sell']
+  ['A template or guide of your own', 'sell'], ['A monthly sales report for a shop', 'data'], ['Replies and bookings that send themselves', 'auto'], ['More customers for a local business', 'mkt'],
+  ['Someone’s inbox and calendar', 'va'], ['A safety check for a small office', 'cyber']
 ];
+
+// Photos of TitanLeap Hub. Put the files in the hub folder and list them here: ['hub/1.jpg', 'What it shows']
+const HUB_PHOTOS = [];

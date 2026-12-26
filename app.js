@@ -11,8 +11,9 @@ const siblings = id => id.startsWith('a1-') ? LESSONS.filter(l => l.id.split('-'
 
 /* ── Path sums ── */
 const stages = p => p.s.map(([t, vids, make, ai, more], i) => ({ i, k: `${p.id}-${i}`, t, make, ai, vids: p.own ? [] : vids, more: more || [], own: p.own ? LESSONS.filter(l => +l.id.split('-')[1] === vids) : [] }));
-const mins = p => stages(p).reduce((a, s) => a + s.vids.reduce((b, v) => b + (V[v][4] || 240), 0) + s.own.reduce((b, l) => b + l.m, 0), 0);
-const weeks = (p, h) => Math.max(1, Math.ceil((mins(p) * 1.5 + p.s.length * 150) / 60 / h));
+const mins = p => stages(p).reduce((a, s) => a + s.vids.reduce((b, v) => b + (V[v][4] || V[v][6] || 240), 0) + s.own.reduce((b, l) => b + l.m, 0), 0);
+const weeks = (p, h) => Math.max(p.min || 1, Math.ceil((mins(p) * 1.5 + p.s.length * 150) / 60 / h));
+const wks = n => n === 1 ? '1 week' : n + ' weeks';
 const hrs = m => m < 60 ? `${m} min` : `${Math.round(m / 60)} hours`;
 const vlen = m => !m ? 'Playlist' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? m % 60 + ' min' : ''}`.trim();
 const gb = p => Math.max(1, Math.round(mins(p) / 60 * .3));
@@ -22,7 +23,7 @@ const nextS = p => stages(p).find(s => !st.work[s.k]);
 const vurl = v => V[v][0].startsWith('PL') ? `https://www.youtube.com/playlist?list=${V[v][0]}` : `https://www.youtube.com/watch?v=${V[v][0]}`;
 
 /* ── Saved progress: this browser always, plus the learner’s private record when signed in ── */
-const LS = 'titanleap-learn-v1', blank = () => ({ done: {}, work: {}, draft: {}, fill: {}, days: {}, seen: {}, plan: null, name: '' });
+const LS = 'titanleap-learn-v1', blank = () => ({ done: {}, work: {}, draft: {}, fill: {}, days: {}, seen: {}, plan: null, name: '', asked: 0 });
 let st = blank(); try { st = { ...st, ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch {}
 let mine = null, tmr, busy = false, again = false, videos = {}, db = null, owner = false, sample = null, dl = null; const aiReady = [];
 async function push() { if (!mine) return; if (busy) { again = true; return; } busy = true; try { await mine.set(JSON.parse(JSON.stringify(st))); } catch {} busy = false; if (again) { again = false; push(); } }
@@ -78,22 +79,27 @@ const Q = [
   ['How much time each week?', [['About 3 hours', 3], ['About 5 hours', 5], ['10 hours or more', 10]]]
 ];
 const PICK = { // [path, other option]
-  phone: { num: ['aiwork', 'start'], puz: ['cyber', 'aiwork'], bui: ['aiwork', 'sell'], tal: ['mkt', 'sell'], des: ['video', 'design'], org: ['va', 'aiwork'], any: ['start', 'aiwork'] },
+  phone: { num: ['aiwork', 'start'], puz: ['cyber', 'aiwork'], bui: ['aiwork', 'sell'], tal: ['sell', 'mkt'], des: ['video', 'design'], org: ['va', 'aiwork'], any: ['aiwork', 'start'] },
   laptop: { num: ['data', 'python'], puz: ['cyber', 'cloud'], bui: ['webai', 'web'], tal: ['mkt', 'auto'], des: ['design', 'video'], org: ['va', 'auto'], any: ['start', 'aiwork'] }
 };
 const WHY = { num: 'You like numbers', puz: 'You like puzzles', bui: 'You like building', tal: 'You like people', des: 'You have an eye for design', org: 'You keep things in order', any: 'You’re still deciding' };
-const leap = heroLeap($('#hs')); let an = [];
+const big = heroLeap($('#hs')), small = heroLeap($('#as')), leap = { set(g, l) { big.set(g, l); small.set(g, l); } }; let an = [];
 const TAG = { num: 'Numbers', puz: 'Puzzles', bui: 'Building', tal: 'People', des: 'Design', org: 'Order', any: 'Curious', phone: 'Phone', laptop: 'Laptop', 3: '3 h a week', 5: '5 h a week', 10: '10 h a week' };
 function finder(focus) {
   const f = $('#fnd'), n = an.length, dots = `<div class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
-  if (n < 3) { f.innerHTML = `<h2>Find my path</h2><p>Question ${n + 1} of 3</p>${dots}<p class="qn" tabindex="-1">${Q[n][0]}</p><div class="q">${Q[n][1].map((o, i) => `<button type="button" data-o="${i}">${o[0]}</button>`).join('')}</div>${n ? '<button type="button" class="tx" data-b>Back</button>' : ''}`; leap.set('Getting paid', an.map(x => TAG[x])); }
+  if (n < 3) { f.innerHTML = `<h2 id="askt">Find my path</h2>${dots}<p class="qn" tabindex="-1"><span class="vh">Question ${n + 1} of 3. </span>${Q[n][0]}</p><div class="q">${Q[n][1].map((o, i) => `<button type="button" data-o="${i}">${o[0]}</button>`).join('')}</div><div class="ft">${n ? '<button type="button" class="tx" data-b>Back</button>' : '<span></span>'}<button type="button" class="tx" data-x>Skip, just look around</button></div>`; leap.set('Your goal', an.map(x => TAG[x])); }
   else { const [a, b] = PICK[an[1]][an[0]].map(i => P[i]), d = new Date(); d.setDate(d.getDate() + 7 * weeks(a, an[2])); leap.set(a.t, an.map(x => TAG[x]));
     const note = an[1] === 'phone' && a.dev !== 'phone' ? ` You can begin on your phone. From stage ${a.dev} you need a laptop, so plan those days at a hub or borrow one.` : an[1] === 'phone' && an[0] === 'num' ? ' Data work needs a laptop, so this gets you started on your phone.' : an[1] === 'phone' && an[0] === 'bui' ? ' Building apps needs a laptop, so this gets you started on your phone.' : '';
-    f.innerHTML = `<h2 class="qn" style="margin:0" tabindex="-1">Your path</h2>${dots}<div class="res">${cov(a.id, '')}<div><h3>${a.t}</h3><p>${a.s.length} stages</p></div></div><p class="why">${WHY[an[0]]}. At ${an[2]} hours a week you could finish around ${d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}.${note}</p><button type="button" class="btn gold" data-go="${a.id}" style="width:100%">Start this path</button><p style="margin-top:14px">Or try <a href="#path-${b.id}"><b>${b.t}</b></a>.</p><button type="button" class="tx" data-r>Start again</button>`; }
+    f.innerHTML = `<h2 class="qn" id="askt" style="margin:0" tabindex="-1">Your path</h2>${dots}<div class="res">${cov(a.id, '')}<div><h3>${a.t}</h3><p>${a.s.length} stages</p></div></div><p class="why">${WHY[an[0]]}. At ${an[2]} hours a week you could finish around ${d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}.${note}</p><button type="button" class="btn gold" data-go="${a.id}" style="width:100%">Start this path</button><p style="margin-top:14px">Or try <a href="#path-${b.id}"><b>${b.t}</b></a>.</p><button type="button" class="tx" data-r>Start again</button>`; }
   if (focus) f.querySelector('.qn').focus({ preventScroll: true });
 }
-$('#fnd').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { st.plan = { id: b.dataset.go, h: an[2], at: Date.now() }; save(); location.hash = 'path-' + b.dataset.go; return; } if ('b' in b.dataset) an.pop(); else if ('r' in b.dataset) an = []; else an.push(Q[an.length][1][b.dataset.o][1]); finder(true); };
+$('#fnd').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) { st.plan = { id: b.dataset.go, h: an[2], at: Date.now() }; save(); ask.close(); location.hash = 'path-' + b.dataset.go; return; } if ('x' in b.dataset) return ask.close(); if ('b' in b.dataset) an.pop(); else if ('r' in b.dataset) an = []; else an.push(Q[an.length][1][b.dataset.o][1]); finder(true); };
 finder();
+// The questions open by themselves once, on a first visit to the home page. After that, only when asked for.
+const ask = $('#ask'), openAsk = () => { if (ask.open) return; if (an.length === 3) an = []; st.asked = 1; save(); finder(); ask.showModal(); $('#fnd .qn').focus({ preventScroll: true }); };
+$('#askx').onclick = () => ask.close(); ask.onclick = e => { if (e.target === ask) ask.close(); }; ask.addEventListener('close', () => { if (view === 'home') drawHome(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-ask]')) { e.preventDefault(); openAsk(); } });
+setTimeout(() => { if (view === 'home' && !st.asked && !st.plan && !Object.keys(st.work).length && scrollY < 200) openAsk(); }, 1500);
 
 /* ── Home ── */
 $('#want').innerHTML = EARN.map((w, i) => `<li><button type="button" aria-pressed="${!i}">${w[0]}</button></li>`).join('');
@@ -106,19 +112,17 @@ const STARS = [ // [name, handle, video, paths that use it, fact checked on YouT
   ['Grow with Google', 'growwithgoogle', 'gcyber', 'cyber', 'Your first step into cyber security'],
   ['freeCodeCamp', 'freecodecamp', 'python', 'python', 'Coding, for free, for everyone'],
   ['Tina Huang', 'TinaHuang1', 'vibe33', 'webai', 'Build an app by talking to AI'],
-  ['Professor Messer', 'professormesser', 'messer', 'cyber', 'The security exam, explained calmly'],
-  ['Natalia Kalinska', 'NataliaKalinska', 'canva', 'design', 'Design that looks expensive, in Canva'],
-  ['Ahrefs', 'AhrefsCom', 'seo', 'mkt', 'Get found on Google'],
-  ['Luke Barousse', 'LukeBarousse', 'sql', 'data', 'Ask a database anything'],
-  ['Jeff Su', 'JeffSu', 'prompt8', 'aiwork', 'One prompt formula, eight minutes']
+  ['Ahrefs', 'AhrefsCom', 'seo', 'mkt', 'Get found on Google']
 ];
 let star = 0;
 function lineup() {
   $('#line').innerHTML = STARS.map(([n, , v, p, say], i) => `<li class="${i === star ? 'on' : ''}"><button type="button" class="nm" data-s="${i}" aria-expanded="${i === star}">${n}</button>${i === star ? `<div class="pn"><ul class="vv">${vrow(v).replace(/<label class="sw">.*?<\/label>/, '')}</ul><div><p>${say}</p><a class="btn gold" href="#path-${p}">Learn this in ${P[p].t}</a></div></div>` : ''}</li>`).join('');
 }
 $('#line').onclick = e => { const b = e.target.closest('.nm'); if (!b) return; const i = +b.dataset.s; star = star === i ? -1 : i; lineup(); const nb = $(`#line [data-s="${i}"]`); nb.focus({ preventScroll: true }); if (star === i && nb.getBoundingClientRect().top < 70) nb.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); };
-function drawHome() { lineup(); wantCard(); }
-function footer() { const p = st.plan && P[st.plan.id], b = $('#go2'); b.textContent = p ? 'Continue my path' : 'Find my path'; b.href = p ? '#plan' : '#home'; }
+const hubPics = el => { if (!el || !HUB_PHOTOS.length) return; el.classList.add('ph'); el.innerHTML = HUB_PHOTOS.slice(0, 3).map(([s, a]) => `<img src="${s}" alt="${esc(a)}" loading="lazy">`).join(''); }; hubPics($('.hubb .hp'));
+function drawHome() { lineup(); wantCard(); const p = st.plan && P[st.plan.id], n = p && nextS(p); if (p && an.length < 3) big.set(p.t, []);
+  $('#cta').innerHTML = p ? `<a class="btn gold" href="${n ? `#path-${p.id}-${n.i + 1}` : '#earn'}">${n ? `Continue ${p.t}` : 'See ways to earn'}</a><a href="#paths">See all paths</a>` : '<button type="button" class="btn gold" data-ask>Find my path</button><a href="#paths">See all paths</a>'; }
+function footer() { const p = st.plan && P[st.plan.id], b = $('#go2'); b.textContent = p ? 'Continue my path' : 'Find my path'; b.href = p ? '#plan' : '#home'; b.toggleAttribute('data-ask', !p); $('#ftc').hidden = view !== 'home'; }
 
 /* ── All paths ── */
 let fD = 'all', fQ = '';
@@ -136,12 +140,15 @@ const extra = k => safe(videos[k]) ? vitem(ytId(videos[k]), esc(videos[k]), 'Ext
 document.addEventListener('submit', async e => { const f = e.target.closest('.own'); if (!f) return; e.preventDefault(); const u = f.querySelector('input').value.trim(), p = f.querySelector('p'); if (u && !safe(u)) { p.textContent = 'Use a full link that starts with https://'; return; } try { await db.doc('videos/' + f.dataset.v).set({ url: u }); videos[f.dataset.v] = u; p.textContent = u ? 'Saved. Learners will see it.' : 'Removed.'; } catch { p.textContent = 'That didn’t save. Try again.'; } });
 const workForm = (k, make, own) => { const d = st.draft[k] || st.work[k] || {}; return `<section class="task"><h2>${own ? 'Portfolio piece' : 'Make this'}</h2><p>${make}</p><details class="sv"${st.work[k] || st.draft[k] ? ' open' : ''}><summary class="btn">I made it</summary><form class="wf" data-k="${k}"><label for="l-${k}">Link to your work</label><input class="in" id="l-${k}" name="link" type="url" placeholder="https://" value="${esc(d.link || '')}"><label for="n-${k}">What did you make, and what did you learn?</label><textarea id="n-${k}" name="note" rows="3">${esc(d.note || '')}</textarea><button class="btn">${st.work[k] ? 'Update my project' : 'Save my project'}</button><p role="status" style="margin-top:10px;font-weight:650">${st.work[k] ? 'Saved. This stage is done.' : ''}</p></form></details></section>`; };
 document.addEventListener('input', e => { const f = e.target.closest('.wf'); if (f) { st.draft[f.dataset.k] = { link: f.link.value, note: f.note.value }; save(); } });
-document.addEventListener('submit', e => { const f = e.target.closest('.wf'); if (!f) return; e.preventDefault(); const k = f.dataset.k, link = f.link.value.trim(), note = f.note.value.trim(), s = f.querySelector('[role=status]'); if (!link && !note) return s.textContent = 'Add a link or a few words first.'; if (link && !safe(link)) return s.textContent = 'Use a full link that starts with https://'; st.work[k] = { link, note, at: Date.now() }; delete st.draft[k]; st.days[today()] = 1; save(); s.textContent = 'Saved. This stage is done.'; f.querySelector('.btn').textContent = 'Update my project';
-  const dt = f.closest('.sg'); if (dt) { dt.querySelector('.tk').classList.add('d'); const p = P[k.slice(0, k.lastIndexOf('-'))]; if (!nextS(p)) route(true); else { const nx = dt.nextElementSibling; if (nx?.classList.contains('sg') && !st.work[`${p.id}-${+k.slice(k.lastIndexOf('-') + 1) + 1}`]) nx.open = true; } } });
-function vPath(id) {
+document.addEventListener('submit', e => { const f = e.target.closest('.wf'); if (!f) return; e.preventDefault(); const k = f.dataset.k, fresh = !st.work[k], link = f.link.value.trim(), note = f.note.value.trim(), s = f.querySelector('[role=status]'); if (!link && !note) return s.textContent = 'Add a link or a few words first.'; if (link && !safe(link)) return s.textContent = 'Use a full link that starts with https://'; st.work[k] = { link, note, at: Date.now() }; delete st.draft[k]; st.days[today()] = 1; save(); s.textContent = 'Saved. This stage is done.'; f.querySelector('.btn').textContent = 'Update my project';
+  const dt = f.closest('.sg'); if (dt) { dt.querySelector('.tk').classList.add('d'); const p = P[k.slice(0, k.lastIndexOf('-'))]; if (fresh) { const v = document.createElement('div'); v.className = 'hop'; f.closest('.task').append(v); stair(v, p.s.length, doneN(p), doneN(p) - 1); v.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
+    const nn = nextS(p); if (nn && st.plan?.id === p.id) { $('#sp').textContent = `Go to stage ${nn.i + 1}`; const o = $('#stp'); if (o) stair(o, p.s.length, doneN(p)); }
+    if (!nextS(p)) { const h = location.hash; setTimeout(() => location.hash === h && route(true), RM || !fresh ? 0 : 2600); } else if (!fresh) { const nx = dt.nextElementSibling; if (nx?.classList.contains('sg') && !st.work[`${p.id}-${+k.slice(k.lastIndexOf('-') + 1) + 1}`]) nx.open = true; } } });
+function vPath(arg) {
+  const [id, at] = arg.split('-');
   const p = P[id]; if (!p) return vPaths(); const ss = stages(p), n = nextS(p), h = st.plan?.id === id ? st.plan.h : 5, onIt = st.plan?.id === id;
-  app.innerHTML = `<div class="chead"><div class="w"><div><a class="bk" href="#paths">All paths</a><h1 tabindex="-1">${p.t}</h1><p>${p.out}</p>${doneN(p) ? `<div class="bar"><i style="width:${100 * doneN(p) / ss.length}%"></i></div><p style="margin-top:0">${doneN(p)} of ${ss.length} projects done</p>` : ''}<div class="row"><button type="button" class="btn gold" id="sp">${n ? (onIt ? `Go to stage ${n.i + 1}` : 'Make this my path') : 'See your record'}</button></div></div>${cov(id, '')}</div></div>
-  <div class="w"><div class="facts"><div><b>About ${hrs(mins(p))}</b><span>${p.own ? 'of lessons' : 'of free video'}</span></div><div><b id="wk2">${weeks(p, h)} weeks</b><span id="wkh">at ${h} hours a week</span></div><div><b>${dev(p)}</b><span>${p.own ? 'After Effects is paid' : `about ${gb(p)} GB of data`}</span></div></div>
+  app.innerHTML = `<div class="chead"><div class="w"><div><a class="bk" href="#paths">All paths</a><h1 tabindex="-1">${p.t}</h1><p>${p.out}</p><div class="row"><button type="button" class="btn gold" id="sp">${n ? (onIt ? `Go to stage ${n.i + 1}` : 'Make this my path') : 'See your record'}</button></div></div>${onIt ? '<div id="stp"></div>' : cov(id, '')}</div></div>
+  <div class="w"><div class="facts"><div><b>About ${hrs(mins(p))}</b><span>${p.own ? 'of lessons' : 'of free video'}</span></div><div><b id="wk2">${wks(weeks(p, h))}</b><span id="wkh">at ${h} hours a week</span></div><div><b>${dev(p)}</b><span>${p.own ? 'After Effects is paid' : `about ${gb(p)} GB of data`}</span></div></div>
   <h2 id="stg" style="margin:44px 0 24px">The path</h2>
   ${ss.map(s => `<details class="sg" id="s-${s.k}"${n && s.i === n.i ? ' open' : ''}><summary>${tick(st.work[s.k])}<span>${s.t}</span><small>Stage ${s.i + 1}</small></summary><div class="in2">${s.own.length ? lrow(s.own) : `<h4>${s.vids.length ? 'Watch' : 'No video this time. You’re ready to do it.'}</h4><ul class="vv">${s.vids.map(vrow).join('')}${extra(s.k)}</ul>`}${s.vids.some(v => V[v][4] > 120) ? `<p class="soft" style="margin-top:10px">Long video? Watch 30 minutes, try it, then go on.</p>` : ''}${workForm(s.k, s.make, p.own)}${s.ai ? `<p style="margin-top:18px"><b>Then question AI.</b> ${s.ai}</p>` : ''}${s.more.length ? `<details class="fold" style="margin-top:18px"><summary>Go deeper</summary><div><ul class="vv">${s.more.map(vrow).join('')}</ul></div></details>` : ''}${ownBox(s.k)}</div></details>`).join('')}
   ${n ? '' : `<section id="rec" style="margin-top:56px"><h2>Your record</h2><p class="note">It lists the projects you made. It isn’t an accredited qualification, so let the work do the talking.</p><label for="nm" style="display:block;margin:16px 0 6px;font-weight:700">Your name</label><input class="in" id="nm" maxlength="40" style="max-width:420px" value="${esc(st.name)}"><canvas class="cert" id="cert" width="1600" height="1130" role="img" aria-label="Record of completion"></canvas><button type="button" class="btn" id="cdl" hidden>Download it</button></section>`}
@@ -149,9 +156,11 @@ function vPath(id) {
   <details class="fold"><summary>What it can lead to</summary><div><p><b>Sell first:</b> ${p.sell}.</p><p><b>Roles:</b> ${p.role}.</p><p style="margin-top:8px">${p.ai}</p><p style="margin-top:12px"><a class="link" href="#earn">See ways to earn</a></p></div></details>
   <details class="fold"><summary>Change my weekly hours</summary><div><div class="tabs" id="hr" role="group" aria-label="Hours each week">${[3, 5, 10, 20].map(x => `<button type="button" data-h="${x}" aria-pressed="${x === h}">${x}</button>`).join('')}</div></div></details></div>
   ${chatBox()}<p class="soft" style="margin:48px 0 80px;font-size:16px">${p.own ? 'These lessons were written by TitanLeap.' : `Videos belong to their teachers, who aren’t connected to TitanLeap. Links checked ${CHECKED}. If one stops working, write to hello@titanleap.co.`}</p></div>`;
+  if (onIt) stair($('#stp'), ss.length, doneN(p));
+  const go = at && $(`#s-${id}-${at - 1}`); if (go) { document.querySelectorAll('.sg').forEach(d => d.open = d === go); requestAnimationFrame(() => go.scrollIntoView()); }
   LAB[TASTE[p.lab][0]]($('#lab'), TASTE[p.lab][1], S);
-  $('#hr').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = +b.dataset.h; [...$('#hr').children].forEach(y => y.setAttribute('aria-pressed', y === b)); $('#wk2').textContent = weeks(p, x) + ' weeks'; $('#wkh').textContent = `at ${x} hours a week`; if (st.plan?.id === id) { st.plan.h = x; save(); } };
-  $('#sp').onclick = () => { if (n && !(st.plan?.id === id)) { st.plan = { id, h: +$('#hr [aria-pressed=true]').dataset.h, at: Date.now() }; save(); $('#sp').textContent = `Go to stage ${n.i + 1}`; footer(); } (n ? $('#s-' + n.k) : $('#rec')).scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); };
+  $('#hr').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = +b.dataset.h; [...$('#hr').children].forEach(y => y.setAttribute('aria-pressed', y === b)); $('#wk2').textContent = wks(weeks(p, x)); $('#wkh').textContent = `at ${x} hours a week`; if (st.plan?.id === id) { st.plan.h = x; save(); } };
+  $('#sp').onclick = () => { const n = nextS(p); if (n && !(st.plan?.id === id)) { st.plan = { id, h: +$('#hr [aria-pressed=true]').dataset.h, at: Date.now() }; save(); footer(); route(true); } if (n) $('#s-' + n.k).open = true; (n ? $('#s-' + n.k) : $('#rec')).scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); };
   const nm = $('#nm'); if (nm) { nm.oninput = () => { st.name = nm.value; save(); cert(p); }; cert(p); document.fonts?.ready.then(() => $('#cert') && cert(p)); const b = $('#cdl'); if (dl) b.hidden = false; b.onclick = () => $('#cert').toBlob(async x => { try { await dl.save({ filename: `TitanLeap ${p.t}.png`, data: x }); } catch { b.textContent = 'That didn’t download. Try again'; } }); }
   chat(`the path "${p.t}". Its stages are: ${ss.map(s => `${s.i + 1}. ${s.t} (project: ${s.make})`).join(' ')} The learner is on stage ${n ? n.i + 1 : ss.length}.`);
 }
@@ -191,15 +200,17 @@ function vLesson(id) {
 /* ── Earn ── */
 function vEarn() {
   app.innerHTML = `<div class="chead"><div class="w" style="grid-template-columns:minmax(0,1fr)"><div><h1 tabindex="-1">Ways to earn online</h1><p style="max-width:56ch">Learn a skill, finish an example, ask the right person.</p><a class="btn gold" href="#lesson-safe-1">First, learn to spot scams</a></div></div></div>
-  <div class="w band"><div class="tl2" style="margin-top:0">${['hire', 'client', 'grow'].map(k => `<div><h3>${SETS[k][0]}</h3>${lrow(SETS[k][1])}</div>`).join('')}</div></div>`;
+  <div class="w"><div class="rise">${['hire', 'client', 'grow'].map(k => `<div><h3>${SETS[k][0]}</h3>${lrow(SETS[k][1])}</div>`).join('')}</div></div>`;
 }
 
 /* ── Hub day ── */
 function vHub() {
   const p = st.plan && P[st.plan.id], n = p && nextS(p), d = ['Set YouTube to 1080p and watch the hard part of your video, where you need to see the screen clearly', 'Ask one person at the hub to look at your work'];
-  app.innerHTML = `<div class="chead"><div class="w" style="grid-template-columns:minmax(0,1fr)"><div><h1 tabindex="-1">Make a hub day count</h1><p style="max-width:56ch">${n ? `You’re on stage ${n.i + 1} of ${p.t}. Bring this with you: ${n.make}` : 'At home, watch at low quality and make notes. At the hub, do what needs power, a laptop and fast internet.'}</p><a class="btn gold" href="${p ? '#path-' + p.id : '#home'}">${p ? 'Open my stage' : 'Find my path first'}</a></div></div></div>
+  app.innerHTML = `<div class="chead"><div class="w"${HUB_PHOTOS.length ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}><div><h1 tabindex="-1">Make a hub day count</h1><p style="max-width:56ch">${n ? `You’re on stage ${n.i + 1} of ${p.t}. Bring it with you.` : 'At home, watch at low quality and make notes. At the hub, do what needs power, a laptop and fast internet.'}</p><a class="btn gold" ${p ? '' : 'data-ask '}href="${n ? `#path-${p.id}-${n.i + 1}` : p ? '#path-' + p.id : '#home'}">${p ? 'Open my stage' : 'Find my path first'}</a></div>${HUB_PHOTOS.length ? '<div class="hp"></div>' : ''}</div></div>
+  <div class="w"><div class="facts"><div><b>From ₦500</b><span>a day</span></div><div><b>Starlink</b><span>and steady power</span></div><div><b>Free classes</b><span>in practical skills</span></div></div><p style="margin-top:24px">Want a day or a monthly plan? Write to <a class="link" href="mailto:hello@titanleap.co?subject=Hub%20day">hello@titanleap.co</a>.</p></div>
   <div class="w band"><div class="tl2" style="margin-top:0">${[['One hour', ['Download the software your next stage needs', 'Update your phone and apps', 'Save your project online so you can’t lose it', 'Send one application or one pitch']], ['Half a day', ['Do one project from start to finish', ...d, 'Save it to your plan before you leave']], ['A full day', ['Morning: watch and copy what the teacher does', 'Midday: build your own version without the video', 'Afternoon: question AI, then fix what it finds', 'Before you go: publish it and send it to three people']]].map(([t, a]) => `<div><h3>${t}</h3><ul>${a.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
   <section class="shift" style="margin-bottom:0"><h2>Taking videos home</h2><p>If your YouTube app shows a Download button, use it at the hub and watch later without data. It isn’t offered for every video or in every country. Please don’t use other download sites: they break YouTube’s rules, take money from the teacher and often carry viruses.</p></section></div>`;
+  hubPics(app.querySelector('.hp'));
 }
 
 /* ── Teachers ── */
@@ -212,10 +223,11 @@ function vTeachers() {
 /* ── My plan ── */
 function vPlan() {
   const p = st.plan && P[st.plan.id], n = p && nextS(p), W = Object.entries(st.work).sort((a, b) => b[1].at - a[1].at), act = PATHS.filter(x => doneN(x) || x === p), days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return `<div><i class="${st.days[today(d)] ? 'on' : ''}"></i>${d.toLocaleDateString(undefined, { weekday: 'short' })}</div>`; }).join('');
-  const lab = k => { if (k.startsWith('L-')) return [L[k.slice(2)]?.t || 'Practice', '#lesson-' + k.slice(2)]; const i = k.lastIndexOf('-'), q = P[k.slice(0, i)]; return q ? [q.s[+k.slice(i + 1)]?.[0] || q.t, '#path-' + q.id] : ['Practice', '#paths']; };
-  app.innerHTML = `<div class="now"><div class="w"><div><h1 tabindex="-1">My plan</h1><p>${n ? `${p.t}, stage ${n.i + 1}: ${n.t}. ${n.make}` : p ? `You finished ${p.t}. Now choose how to earn from it.` : 'Answer three questions and your path will wait for you here.'}</p><a class="btn gold" href="${n ? '#path-' + p.id : p ? '#earn' : '#home'}">${n ? 'Continue' : p ? 'See ways to earn' : 'Find my path'}</a></div><div><div class="big">${W.length}</div><p style="margin:10px 0 0">${W.length === 1 ? 'project' : 'projects'} made</p><div class="days" role="img" aria-label="Days you practised in the last week">${days}</div></div></div></div>
+  const lab = k => { if (k.startsWith('L-')) return [L[k.slice(2)]?.t || 'Practice', '#lesson-' + k.slice(2)]; const i = k.lastIndexOf('-'), q = P[k.slice(0, i)]; return q ? [q.s[+k.slice(i + 1)]?.[0] || q.t, `#path-${q.id}-${+k.slice(i + 1) + 1}`] : ['Practice', '#paths']; };
+  app.innerHTML = `<div class="now"><div class="w"><div><h1 tabindex="-1">My plan</h1><p>${n ? `${p.t}, stage ${n.i + 1}: ${n.t}.` : p ? `You finished ${p.t}. Now choose how to earn from it.` : 'Answer three questions and your path will wait for you here.'}</p><a class="btn gold"${p ? '' : ' data-ask'} href="${n ? `#path-${p.id}-${n.i + 1}` : p ? '#earn' : '#home'}">${n ? 'Continue' : p ? 'See ways to earn' : 'Find my path'}</a></div><div id="stp"></div></div></div>
   <div class="w band">${act.length ? `<h2>Your paths</h2><div class="pl">${act.map(c => `<a href="#path-${c.id}">${cov(c.id, '')}<div><h3>${c.t}</h3><div class="bar"><i style="width:${100 * doneN(c) / c.s.length}%"></i></div><p class="soft">${doneN(c)} of ${c.s.length} projects done</p></div></a>`).join('')}</div>` : ''}
   <h2 style="margin-top:${act.length ? 72 : 0}px">Your work</h2>${W.length ? `<ul class="wrk">${W.map(([k, w]) => { const [t, h] = lab(k); return `<li><h3>${t}</h3>${w.note ? `<p>${esc(w.note)}</p>` : ''}<div class="row" style="margin-top:12px">${safe(w.link) ? `<a class="link" href="${esc(w.link)}" target="_blank" rel="noopener">Open work</a>` : ''}<a class="link" href="${esc(h)}">Edit</a></div></li>`; }).join('')}</ul>` : '<p style="margin-top:14px">Every stage ends with something to make. Save it there and your portfolio builds up here.</p>'}<p class="soft" style="margin-top:56px;font-size:16px">${mine ? 'Saved to your account. Only you can see it.' : 'Saved in this browser only.'}</p></div>`;
+  stair($('#stp'), p ? p.s.length : 4, p ? doneN(p) : 0);
 }
 
 /* ── Router ── */
@@ -224,12 +236,12 @@ function route(soft) {
   const h = location.hash.slice(1) || 'home', [v, ...r] = h.split('-'), arg = r.join('-'), isHome = !VIEWS[v]; clearLoops(); view = isHome ? 'home' : v;
   home.hidden = !isHome; app.hidden = isHome; if (isHome) { app.innerHTML = ''; drawHome(); } else VIEWS[v](arg); footer();
   const nav = { path: '#paths', lesson: arg.startsWith('a1-') ? '#paths' : '#earn' }[v] || '#' + v;
+  document.querySelector('.top nav').classList.toggle('off', isHome);
   document.querySelectorAll('.top nav a').forEach(a => a.hash === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (soft !== true) { scrollTo(0, 0); (isHome ? home : app).querySelector('h1')?.focus({ preventScroll: true }); }
 }
 document.addEventListener('click', e => { const c = e.target.closest('a.card'); if (!c) return; document.querySelectorAll('svg.cov').forEach(s => s.style.viewTransitionName = ''); c.querySelector('svg.cov').style.viewTransitionName = 'cover'; }, true);
-addEventListener('hashchange', () => { if (document.startViewTransition && !RM) document.startViewTransition(() => route()); else route(); }); route(true);
-$('#go2').addEventListener('click', () => { if (view === 'home' && $('#go2').hash === '#home') { scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); $('#fnd .qn').focus({ preventScroll: true }); } });
+addEventListener('hashchange', () => { ask.close();  if (document.startViewTransition && !RM) document.startViewTransition(() => route()); else route(); }); route(true);
 
 /* ── Account features: light up when available ── */
 const use = async n => { try { return await window.claude?.use(n) || null; } catch { return null; } };
@@ -239,7 +251,7 @@ const use = async n => { try { return await window.claude?.use(n) || null; } cat
   const [d, user] = await Promise.all([use('db'), use('user')]); if (!d) return; db = d;
   try { owner = !!(await user?.isOwner()); } catch {}
   try { (await d.collection('videos').get()).docs.forEach(x => videos[x.id] = x.data().url); } catch {}
-  try { const id = await user?.id(); if (id) { const doc = d.doc(`data/users/${id}/progress`), s = await doc.get(); if (!s.metadata?.fromCache || s.exists) { if (s.exists) { const o = s.data(); for (const k of ['done', 'work', 'draft', 'fill', 'days', 'seen']) st[k] = { ...o[k], ...st[k] }; st.name = st.name || o.name || ''; st.plan = st.plan || o.plan || null; } mine = doc; save(); } } } catch {}
+  try { const id = await user?.id(); if (id) { const doc = d.doc(`data/users/${id}/progress`), s = await doc.get(); if (!s.metadata?.fromCache || s.exists) { if (s.exists) { const o = s.data(); for (const k of ['done', 'work', 'draft', 'fill', 'days', 'seen']) st[k] = { ...o[k], ...st[k] }; st.name = st.name || o.name || ''; st.asked = st.asked || o.asked || 0; st.plan = st.plan || o.plan || null; } mine = doc; save(); } } } catch {}
   if (view === 'plan' || view === 'hub') route(true);
   if (view === 'path' && !app.contains(document.activeElement?.closest?.('input,textarea') || null)) { const y = scrollY; route(true); scrollTo(0, y); }
 })();

@@ -69,7 +69,7 @@ function curveEditor(el, start, on) {
 
 // Home page: each answer builds a step. The third one sends the ball to your goal.
 function heroLeap(stage) {
-  let goal = 'Getting paid', labels = [], n = 0, W = 0, H = 0, plats = [], svg, ball, at = 0, queue = [], hop = null, bits = [], rise = [0, 0, 0], flag = 0, last = 0;
+  let goal = 'Your goal', labels = [], n = 0, W = 0, H = 0, plats = [], svg, ball, at = 0, queue = [], hop = null, bits = [], rise = [0, 0, 0], flag = 0, last = 0;
   const now = () => performance.now(), ease = bez([.3, 0, .2, 1]), up = bez([.2, 1.3, .4, 1]);
   function draw() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W) return; const sm = W < 640, m = sm ? 12 : W * .055, tw = sm ? 78 : Math.min(230, W * .17), gw = sm ? 128 : Math.min(310, W * .24), gap = (W - 2 * m - tw - gw), sw = gap / 3 * .74, sp = gap / 3;
@@ -97,6 +97,18 @@ function heroLeap(stage) {
   let sq = 0; const burst = ([x, y]) => { const c = ['#F5C518', '#F7F3FF', '#CCB6F5', '#190D3E']; bits = Array.from({ length: 46 }, (_, i) => ({ x, y, u: (Math.random() - .5) * .62, v: -.25 - Math.random() * .45, r: Math.random() * 360, w: (Math.random() - .5) * .8, l: 1300 + Math.random() * 700, c: c[i % 4] })); };
   const ro = new ResizeObserver(draw); ro.observe(stage); loops.push({ keep: true, el: stage, fn: paint });
   return { set(g, l) { const k = l.length; goal = g; labels = l; if (k > n) for (let i = n + 1; i <= k; i++) queue.push(i); else if (k < n) { queue = [k]; } if (k === 3 && n < 3) queue.push(4); n = k; draw(); if (RM) { at = queue.length ? queue.pop() : at; queue = []; hop = null; draw(); } } };
+}
+
+// n stages, `done` finished. from < done plays the build and the hop.
+function stair(el, n, done, from = done) {
+  const g = 8, w = (480 - g * n) / (n + 1), x = k => k * (w + g), y = k => 236 - 150 * k / n, E = bez([.2, 1.3, .4, 1]);
+  const box = (k, a, b, c) => `<path fill="${a}" d="M${x(k)} ${y(k)}h${w}V300h${-w}z"/><path fill="${b}" d="M${x(k) + w * .74} ${y(k)}h${w * .26}V300h${-w * .26}z"/><path fill="${c}" d="M${x(k)} ${y(k)}h${w}v7h${-w}z"/>`;
+  el.innerHTML = `<svg viewBox="0 0 480 300" role="img" aria-label="${done} of ${n} projects done" style="overflow:hidden">${box(0, INK.d2, INK.d, INK.m)}${Array.from({ length: n }, (_, i) => i + 1).map(k => k > done ? `<path fill="none" stroke="#A67BF7" stroke-width="2" stroke-dasharray="4 7" d="M${x(k) + 1} 300V${y(k)}h${w - 2}V300"/>` : `<g${k > from ? ' class="up"' : ''}>${k === n ? box(k, INK.w, '#DCCBFA', '#FFE27A') : box(k, INK.g, '#D9A400', '#FFE27A')}</g>`).join('')}${done === n ? `<path stroke="#F7F3FF" stroke-width="3" d="M${x(n) + w - 12} ${y(n)}v-60"/><path fill="${INK.g}" d="M${x(n) + w - 12} ${y(n) - 60}h-34l9 11l-9 11h34z"/>` : ''}<g class="bl"><circle r="16" cy="-16" fill="${INK.g}"/><circle r="3" cx="-5" cy="-22" fill="#FFF3C0"/></g></svg>`;
+  const b = el.querySelector('.bl'), ups = el.querySelectorAll('.up'); let t0;
+  add(t => { t0 ??= t; const s = RM ? 9e3 : t - t0, r = clamp((s - 200) / 460, 0, 1), u = from === done ? 1 : clamp((s - 700) / 620, 0, 1), q = clamp((s - 1320) / 420, 0, 1);
+    ups.forEach(p => p.setAttribute('transform', `translate(0 ${(1 - E(r)) * 230})`));
+    const k = u < 1 ? (u > 0 ? 1 + .2 * Math.abs(1 - 2 * u) : 1) : from === done ? 1 : 1 - .3 * Math.exp(-5 * q) * Math.cos(q * 14) * (q < 1);
+    b.setAttribute('transform', `translate(${lerp(x(from), x(done), u) + w * .4} ${lerp(y(from), y(done), u) - 70 * 4 * u * (1 - u)}) scale(${1 / k} ${k})`); }, el);
 }
 
 const LAB = {
@@ -270,10 +282,10 @@ const LAB = {
     if (o.ai && S.ask) { const b = el.querySelector('.ai'); S.onAI(() => b.hidden = false); b.onclick = async () => { b.disabled = true; read.textContent = 'Reading your pitch…'; try { await S.ask([{ role: 'user', content: 'You review freelance outreach messages for beginner creatives. In plain, kind, direct English, give: one thing that works, the one change that would help most, then a rewritten version under 90 words. No markdown, no headings. The message:\n\n' + out.textContent }], t => read.textContent = t); } catch (e) { read.textContent = S.err(e); } b.disabled = false; }; }
   },
   rate(el) {
-    el.innerHTML = `<p class="say">Work out your floor. Use your own currency: the maths is the same.</p><div class="stage rt"><div><b class="r1"></b><span>per billable hour</span></div><div><b class="r2"></b><span>for this project</span></div></div><div class="ctls"></div><p class="read" aria-live="polite"></p>`;
-    const box = el.querySelector('.ctls'), read = el.querySelector('.read'); let m = 1200, h = 20, p = 14, b = 20; const F = v => Math.round(v).toLocaleString('en-US');
+    el.innerHTML = `<p class="say">Work out your floor. Prices are in naira.</p><div class="stage rt"><div><b class="r1"></b><span>per billable hour</span></div><div><b class="r2"></b><span>for this project</span></div></div><div class="ctls"></div><p class="read" aria-live="polite"></p>`;
+    const box = el.querySelector('.ctls'), read = el.querySelector('.read'); let m = 150000, h = 20, p = 14, b = 20; const F = v => '₦' + (Math.round(v / 50) * 50).toLocaleString('en-US');
     const go = () => { const r = m / (h * 52 / 12), q = r * p * (1 + b / 100); el.querySelector('.r1').textContent = F(r); el.querySelector('.r2').textContent = F(q); read.textContent = `At this price you need about ${Math.max(1, Math.ceil(m / q))} projects like this a month. This is the lowest you should go, before tax and fees.`; };
-    slider(box, 'What you need each month', 200, 10000, m, 100, F, v => { m = v; go(); }); slider(box, 'Hours you can bill each week', 5, 40, h, 1, v => v + ' h', v => { h = v; go(); }); slider(box, 'Hours this project takes', 2, 80, p, 1, v => v + ' h', v => { p = v; go(); }); slider(box, 'Extra for changes and surprises', 0, 60, b, 5, v => v + '%', v => { b = v; go(); }); go();
+    slider(box, 'What you need each month', 50000, 1000000, m, 10000, F, v => { m = v; go(); }); slider(box, 'Hours you can bill each week', 5, 40, h, 1, v => v + ' h', v => { h = v; go(); }); slider(box, 'Hours this project takes', 2, 80, p, 1, v => v + ' h', v => { p = v; go(); }); slider(box, 'Extra for changes and surprises', 0, 60, b, 5, v => v + '%', v => { b = v; go(); }); go();
   }
 };
 
