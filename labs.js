@@ -67,31 +67,36 @@ function curveEditor(el, start, on) {
   draw();
 }
 
-// Home page: the leap from today to the path you choose
+// Home page: each answer builds a step. The third one sends the ball to your goal.
 function heroLeap(stage) {
-  let goal = 'Getting paid';
-  let f = bez(EASES['Easy ease']), W = 0, H = 0, A, C, B, ball, shadow;
-  const at = p => { const q = 1 - p; return [q * q * A[0] + 2 * q * p * C[0] + p * p * B[0], q * q * A[1] + 2 * q * p * C[1] + p * p * B[1]]; };
+  let goal = 'Getting paid', labels = [], n = 0, W = 0, H = 0, plats = [], svg, ball, at = 0, queue = [], hop = null, bits = [], rise = [0, 0, 0], flag = 0, last = 0;
+  const now = () => performance.now(), ease = bez([.3, 0, .2, 1]), up = bez([.2, 1.3, .4, 1]);
   function draw() {
-    W = stage.clientWidth; H = stage.clientHeight; if (!W) return;
-    const sm = W < 640, r = sm ? 13 : 20, lw = sm ? 104 : 230, rw = sm ? 172 : 300, ly = H * .7, ry = H * .42, lx = sm ? 14 : W * .07, rx = W - rw - (sm ? 14 : W * .07);
-    A = [lx + lw / 2, ly - r]; B = [rx + rw / 2, ry - r]; C = [(A[0] + B[0]) / 2, sm ? -H * .42 : -H * .3];
-    const slab = (x, y, w, h, top, face, side) => `<path fill="${face}" d="M${x} ${y}h${w}v${h}h${-w}z"/><path fill="${side}" d="M${x + w * .72} ${y}h${w * .28}v${h}h${-w * .28}z"/><path fill="${top}" d="M${x} ${y}h${w}v${sm ? 6 : 9}h${-w}z"/>`;
-    const far = [.3, .42, .53, .63].map((x, i) => `<path fill="#5C17CF" d="M${W * x} ${H * (.86 - i * .06)}h${W * .085}V${H}h${-W * .085}z"/>`).join('');
-    const dots = Array.from({ length: 25 }, (_, i) => { const [x, y] = at(f(i / 24)); return `<circle cx="${x}" cy="${y}" r="${sm ? 2.6 : 4}" fill="#F5C518" opacity="${.35 + .5 * i / 24}"/>`; }).join('');
-    const fs = sm ? 15 : 24, pole = rx + rw - (sm ? 20 : 44);
-    stage.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><circle cx="${W * .5}" cy="${H * .62}" r="${Math.min(W * .3, H * .56)}" fill="#7A33EE"/>${far}
-      ${slab(lx, ly, lw, H, '#4A2A9A', INK.d2, INK.d)}${slab(rx, ry, rw, H, '#FFE27A', '#F7F3FF', '#DCCBFA')}
-      <path stroke="#F7F3FF" stroke-width="${sm ? 2 : 3}" d="M${pole} ${ry}v${sm ? -46 : -84}"/><path fill="#F5C518" d="M${pole} ${ry - (sm ? 46 : 84)}h${sm ? -26 : -50}l${sm ? 7 : 14} ${sm ? 8 : 15}l${sm ? -7 : -14} ${sm ? 8 : 15}h${sm ? 26 : 50}z"/>
-      <text x="${lx + (sm ? 12 : 22)}" y="${ly + (sm ? 32 : 52)}" font-size="${fs}" font-weight="800" fill="#F7F3FF">Today</text><text x="${rx + (sm ? 12 : 22)}" y="${ry + (sm ? 32 : 52)}" font-size="${goal.length > 18 ? fs * .82 : fs}" font-weight="800" fill="#190D3E">${goal}</text>
-      ${dots}<g class="ball"><circle r="${r}" fill="#F5C518"/><path d="M${-r * .5} ${r * .86}a${r} ${r} 0 0 0 ${r * 1.36} ${-r * 1.36}a${r * 1.2} ${r * 1.2} 0 0 1 ${-r * 1.36} ${r * 1.36}z" fill="#D9A400"/><circle cx="${-r * .34}" cy="${-r * .36}" r="${r * .2}" fill="#FFF3C0"/></g></svg>`;
-    ball = stage.querySelector('.ball'); move(RM ? .5 : 0);
+    W = stage.clientWidth; H = stage.clientHeight; if (!W) return; const sm = W < 640, m = sm ? 12 : W * .055, tw = sm ? 78 : Math.min(230, W * .17), gw = sm ? 128 : Math.min(310, W * .24), gap = (W - 2 * m - tw - gw), sw = gap / 3 * .74, sp = gap / 3;
+    const top = [.74, .68, .6, .52, .44].map(v => v * H); plats = [[m, tw], ...[0, 1, 2].map(k => [m + tw + sp * k + (sp - sw) / 2, sw]), [W - m - gw, gw]].map(([x, w], k) => ({ x, w, y: top[k] }));
+    const lip = sm ? 5 : 9, fs = sm ? 13 : 22, g = plats[4], t = plats[0], box = (p, top, face, side) => `<path fill="${face}" d="M${p.x} ${p.y}h${p.w}v${H}h${-p.w}z"/><path fill="${side}" d="M${p.x + p.w * .74} ${p.y}h${p.w * .26}v${H}h${-p.w * .26}z"/><path fill="${top}" d="M${p.x} ${p.y}h${p.w}v${lip}h${-p.w}z"/>`;
+    const words = goal.split(' '), two = goal.length > (sm ? 13 : 16) && words.length > 1, cut = Math.ceil(words.length / 2), lines = two ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [goal];
+    stage.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><circle cx="${W * .5}" cy="${H * .66}" r="${Math.min(W * .3, H * .62)}" fill="#7A33EE"/>${box(t, '#8E54F2', INK.d2, INK.d)}<text x="${t.x + (sm ? 9 : 20)}" y="${t.y + (sm ? 26 : 46)}" font-size="${fs}" font-weight="800" fill="#F7F3FF">Today</text>
+      ${[1, 2, 3].map(k => `<path fill="none" stroke="#A67BF7" stroke-width="2" stroke-dasharray="4 7" d="M${plats[k].x} ${H}V${plats[k].y}h${plats[k].w}V${H}"/><g class="st">${box(plats[k], '#FFE27A', '#F5C518', '#D9A400')}${sm ? '' : `<text x="${plats[k].x + 14}" y="${plats[k].y + 38}" font-size="17" font-weight="800" fill="#190D3E">${esc(labels[k - 1] || '')}</text>`}</g>`).join('')}
+      <g class="fl"><path stroke="#F7F3FF" stroke-width="${sm ? 2 : 3}" d="M${g.x + g.w - (sm ? 16 : 34)} ${g.y}v${sm ? -44 : -80}"/><path fill="#F5C518" d="M${g.x + g.w - (sm ? 16 : 34)} ${g.y - (sm ? 44 : 80)}h${sm ? -26 : -50}l${sm ? 7 : 14} ${sm ? 8 : 15}l${sm ? -7 : -14} ${sm ? 8 : 15}h${sm ? 26 : 50}z"/></g>${box(g, '#FFE27A', '#F7F3FF', '#DCCBFA')}${lines.map((l, k) => `<text x="${g.x + (sm ? 10 : 22)}" y="${g.y + (sm ? 26 : 46) + k * fs * 1.12}" font-size="${fs}" font-weight="800" fill="#190D3E">${esc(l)}</text>`).join('')}
+      <g class="cf"></g><g class="ball"><circle r="${sm ? 12 : 19}" fill="#F5C518"/><path d="M${sm ? -6 : -9.5} ${sm ? 10.3 : 16.3}a${sm ? 12 : 19} ${sm ? 12 : 19} 0 0 0 ${sm ? 16.3 : 25.8} ${sm ? -16.3 : -25.8}a${sm ? 14.4 : 22.8} ${sm ? 14.4 : 22.8} 0 0 1 ${sm ? -16.3 : -25.8} ${sm ? 16.3 : 25.8}z" fill="#D9A400"/><circle cx="${sm ? -4 : -6.5}" cy="${sm ? -4.3 : -6.8}" r="${sm ? 2.4 : 3.8}" fill="#FFF3C0"/></g></svg>`;
+    svg = stage.firstChild; ball = svg.querySelector('.ball'); paint(now());
   }
-  function move(p) { if (!ball) return; const [x, y] = at(f(p)), [x2, y2] = at(f(Math.min(1, p + .02))), v = Math.hypot(x2 - x, y2 - y), k = 1 + Math.min(.28, v / 160), an = Math.atan2(y2 - y, x2 - x) * 57.3; ball.setAttribute('transform', `translate(${x} ${y}) rotate(${an}) scale(${k} ${1 / k}) rotate(${-an})`); }
-  f = bez(EASES['Snappy']);
-  const ro = new ResizeObserver(draw); ro.observe(stage);
-  loops.push({ keep: true, el: stage, fn: t => move(clamp((t % 2600) / 1500, 0, 1)) });
-  return g => { goal = g; draw(); };
+  const spot = k => { const p = plats[k], r = W < 640 ? 12 : 19; return [p.x + p.w * (k === 4 ? .4 : .5), p.y - r]; };
+  function paint(t) {
+    if (!ball) return; const dt = Math.min(40, t - last); last = t;
+    svg.querySelectorAll('.st').forEach((g, k) => { const want = k < n ? 1 : 0; rise[k] = RM ? want : clamp(rise[k] + (want ? dt : -dt) / 460, 0, 1); g.setAttribute('transform', `translate(0 ${(1 - (want ? up(rise[k]) : rise[k])) * (H - plats[k + 1].y + 4)})`); });
+    const f = at === 4 && !hop ? 1 : 0; flag = RM ? f : clamp(flag + (f ? dt : -dt) / 380, 0, 1); svg.querySelector('.fl').setAttribute('transform', `translate(0 ${(1 - up(flag)) * (W < 640 ? 50 : 88)})`);
+    if (!hop && queue.length) { const to = queue.shift(); hop = { a: at, b: to, t0: t + 120, d: to === 4 ? 820 : 560 }; }
+    let [x, y] = spot(at), sx = 1, sy = 1;
+    if (hop) { const u = RM ? 1 : clamp((t - hop.t0) / hop.d, 0, 1), A = spot(hop.a), B = spot(hop.b), h = (hop.b === 4 ? .42 : .24) * H; x = lerp(A[0], B[0], u); y = lerp(A[1], B[1], u) - h * 4 * u * (1 - u); const v = Math.abs(1 - 2 * u); sy = 1 + .22 * v * (u > 0 && u < 1 ? 1 : 0); sx = 1 / sy; if (u >= 1) { at = hop.b; hop.land = t; if (at === 4 && !RM) burst(B); hop = null; sq = t; } }
+    else { const q = clamp((t - sq) / 420, 0, 1); sy = 1 - .3 * Math.exp(-5 * q) * Math.cos(q * 14) * (q < 1 ? 1 : 0); sx = 1 / sy; if (!RM && !n && q >= 1) { const c = t % 2600; if (c < 620) { const u = c / 620; y -= H * .13 * 4 * u * (1 - u); } } }
+    ball.setAttribute('transform', `translate(${x} ${y + (1 - sy) * (W < 640 ? 12 : 19)}) scale(${sx} ${sy})`);
+    if (bits.length) { bits = bits.filter(b => (b.l -= dt) > 0); for (const b of bits) { b.v += dt * .0011; b.x += b.u * dt; b.y += b.v * dt; b.r += b.w * dt; } svg.querySelector('.cf').innerHTML = bits.map(b => `<path fill="${b.c}" opacity="${Math.min(1, b.l / 400)}" transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.r.toFixed(0)})" d="M-5 -3h10v6h-10z"/>`).join(''); }
+  }
+  let sq = 0; const burst = ([x, y]) => { const c = ['#F5C518', '#F7F3FF', '#CCB6F5', '#190D3E']; bits = Array.from({ length: 46 }, (_, i) => ({ x, y, u: (Math.random() - .5) * .62, v: -.25 - Math.random() * .45, r: Math.random() * 360, w: (Math.random() - .5) * .8, l: 1300 + Math.random() * 700, c: c[i % 4] })); };
+  const ro = new ResizeObserver(draw); ro.observe(stage); loops.push({ keep: true, el: stage, fn: paint });
+  return { set(g, l) { const k = l.length; goal = g; labels = l; if (k > n) for (let i = n + 1; i <= k; i++) queue.push(i); else if (k < n) { queue = [k]; } if (k === 3 && n < 3) queue.push(4); n = k; draw(); if (RM) { at = queue.length ? queue.pop() : at; queue = []; hop = null; draw(); } } };
 }
 
 const LAB = {

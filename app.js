@@ -82,11 +82,12 @@ const PICK = { // [path, other option]
   laptop: { num: ['data', 'python'], puz: ['cyber', 'cloud'], bui: ['webai', 'web'], tal: ['mkt', 'auto'], des: ['design', 'video'], org: ['va', 'auto'], any: ['start', 'aiwork'] }
 };
 const WHY = { num: 'You like numbers', puz: 'You like puzzles', bui: 'You like building', tal: 'You like people', des: 'You have an eye for design', org: 'You keep things in order', any: 'You’re still deciding' };
-const setGoal = heroLeap($('#hs')); let an = [];
+const leap = heroLeap($('#hs')); let an = [];
+const TAG = { num: 'Numbers', puz: 'Puzzles', bui: 'Building', tal: 'People', des: 'Design', org: 'Order', any: 'Curious', phone: 'Phone', laptop: 'Laptop', 3: '3 h a week', 5: '5 h a week', 10: '10 h a week' };
 function finder(focus) {
   const f = $('#fnd'), n = an.length, dots = `<div class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
-  if (n < 3) { f.innerHTML = `<h2>Find my path</h2><p>Question ${n + 1} of 3</p>${dots}<p class="qn" tabindex="-1">${Q[n][0]}</p><div class="q">${Q[n][1].map((o, i) => `<button type="button" data-o="${i}">${o[0]}</button>`).join('')}</div>${n ? '<button type="button" class="tx" data-b>Back</button>' : ''}`; if (!n) setGoal('Getting paid'); }
-  else { const [a, b] = PICK[an[1]][an[0]].map(i => P[i]), d = new Date(); d.setDate(d.getDate() + 7 * weeks(a, an[2])); setGoal(a.t);
+  if (n < 3) { f.innerHTML = `<h2>Find my path</h2><p>Question ${n + 1} of 3</p>${dots}<p class="qn" tabindex="-1">${Q[n][0]}</p><div class="q">${Q[n][1].map((o, i) => `<button type="button" data-o="${i}">${o[0]}</button>`).join('')}</div>${n ? '<button type="button" class="tx" data-b>Back</button>' : ''}`; leap.set('Getting paid', an.map(x => TAG[x])); }
+  else { const [a, b] = PICK[an[1]][an[0]].map(i => P[i]), d = new Date(); d.setDate(d.getDate() + 7 * weeks(a, an[2])); leap.set(a.t, an.map(x => TAG[x]));
     const note = an[1] === 'phone' && a.dev !== 'phone' ? ` You can begin on your phone. From stage ${a.dev} you need a laptop, so plan those days at a hub or borrow one.` : an[1] === 'phone' && an[0] === 'num' ? ' Data work needs a laptop, so this gets you started on your phone.' : an[1] === 'phone' && an[0] === 'bui' ? ' Building apps needs a laptop, so this gets you started on your phone.' : '';
     f.innerHTML = `<h2 class="qn" style="margin:0" tabindex="-1">Your path</h2>${dots}<div class="res">${cov(a.id, '')}<div><h3>${a.t}</h3><p>${a.s.length} stages</p></div></div><p class="why">${WHY[an[0]]}. At ${an[2]} hours a week you could finish around ${d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}.${note}</p><button type="button" class="btn gold" data-go="${a.id}" style="width:100%">Start this path</button><p style="margin-top:14px">Or try <a href="#path-${b.id}"><b>${b.t}</b></a>.</p><button type="button" class="tx" data-r>Start again</button>`; }
   if (focus) f.querySelector('.qn').focus({ preventScroll: true });
@@ -98,7 +99,25 @@ finder();
 $('#want').innerHTML = EARN.map((w, i) => `<li><button type="button" aria-pressed="${!i}">${w[0]}</button></li>`).join('');
 $('#want').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('#want').querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); wantCard(); };
 const wantCard = () => $('#wantc').innerHTML = card(P[EARN[[...$('#want').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true')][1]]);
-function drawHome() { wantCard(); }
+// The line-up: a poster of teachers. Tap a name and it opens up with their video.
+const STARS = [ // [name, handle, video, paths that use it, fact checked on YouTube on 26 December 2026]
+  ['Andrej Karpathy', 'AndrejKarpathy', 'uselm', 'aiwork', 'How AI really works, from the inside'],
+  ['Alex The Analyst', 'AlexTheAnalyst', 'alex', 'data', 'Data analysis, from zero to projects'],
+  ['Grow with Google', 'growwithgoogle', 'gcyber', 'cyber', 'Your first step into cyber security'],
+  ['freeCodeCamp', 'freecodecamp', 'python', 'python', 'Coding, for free, for everyone'],
+  ['Tina Huang', 'TinaHuang1', 'vibe33', 'webai', 'Build an app by talking to AI'],
+  ['Professor Messer', 'professormesser', 'messer', 'cyber', 'The security exam, explained calmly'],
+  ['Natalia Kalinska', 'NataliaKalinska', 'canva', 'design', 'Design that looks expensive, in Canva'],
+  ['Ahrefs', 'AhrefsCom', 'seo', 'mkt', 'Get found on Google'],
+  ['Luke Barousse', 'LukeBarousse', 'sql', 'data', 'Ask a database anything'],
+  ['Jeff Su', 'JeffSu', 'prompt8', 'aiwork', 'One prompt formula, eight minutes']
+];
+let star = 0;
+function lineup() {
+  $('#line').innerHTML = STARS.map(([n, , v, p, say], i) => `<li class="${i === star ? 'on' : ''}"><button type="button" class="nm" data-s="${i}" aria-expanded="${i === star}">${n}</button>${i === star ? `<div class="pn"><ul class="vv">${vrow(v).replace(/<label class="sw">.*?<\/label>/, '')}</ul><div><p>${say}</p><a class="btn gold" href="#path-${p}">Learn this in ${P[p].t}</a></div></div>` : ''}</li>`).join('');
+}
+$('#line').onclick = e => { const b = e.target.closest('.nm'); if (!b) return; const i = +b.dataset.s; star = star === i ? -1 : i; lineup(); const nb = $(`#line [data-s="${i}"]`); nb.focus({ preventScroll: true }); if (star === i && nb.getBoundingClientRect().top < 70) nb.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); };
+function drawHome() { lineup(); wantCard(); }
 function footer() { const p = st.plan && P[st.plan.id], b = $('#go2'); b.textContent = p ? 'Continue my path' : 'Find my path'; b.href = p ? '#plan' : '#home'; }
 
 /* ── All paths ── */
@@ -208,7 +227,8 @@ function route(soft) {
   document.querySelectorAll('.top nav a').forEach(a => a.hash === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (soft !== true) { scrollTo(0, 0); (isHome ? home : app).querySelector('h1')?.focus({ preventScroll: true }); }
 }
-addEventListener('hashchange', route); route(true);
+document.addEventListener('click', e => { const c = e.target.closest('a.card'); if (!c) return; document.querySelectorAll('svg.cov').forEach(s => s.style.viewTransitionName = ''); c.querySelector('svg.cov').style.viewTransitionName = 'cover'; }, true);
+addEventListener('hashchange', () => { if (document.startViewTransition && !RM) document.startViewTransition(() => route()); else route(); }); route(true);
 $('#go2').addEventListener('click', () => { if (view === 'home' && $('#go2').hash === '#home') { scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); $('#fnd .qn').focus({ preventScroll: true }); } });
 
 /* ── Account features: light up when available ── */
