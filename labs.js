@@ -112,6 +112,15 @@ function stair(el, n, done, from = done) {
 }
 
 const LAB = {
+  scale(el) {
+    const [s, box, read] = frame(el, [330, 236], 'Fit a room on a sheet of A4. The scale decides how big it prints.');
+    let w = 6, h = 4, k = 1; const K = [20, 50, 100, 200];
+    const go = () => { const W = w * 1000 / K[k], H = h * 1000 / K[k], fits = W <= 257 && H <= 170, x = 165 - W / 2, y = 114 - H / 2, t = 200 / K[k], d = 900 / K[k];
+      s.innerHTML = `<path fill="${INK.w}" d="M16 13h297v210H16z"/><g fill="none" stroke="${fits ? INK.p : '#C2255C'}"><path stroke-width="${Math.max(1.6, t)}" d="M${x + W * .2 + d} ${y + H}H${x + W}V${y}H${x}V${y + H}H${x + W * .2}"/><path stroke-width="1" d="M${x + W * .2} ${y + H}v${-d}a${d} ${d} 0 0 1 ${d} ${d}"/></g><path stroke="${INK.d}" stroke-width=".8" d="M${x} ${y - 9}h${W}M${x} ${y - 12}v6M${x + W} ${y - 12}v6"/><text x="165" y="${Math.max(24, y - 13)}" text-anchor="middle" font-size="10" font-weight="700" fill="${INK.d}">${w} m</text>`;
+      read.textContent = `At 1:${K[k]}, ${w} m prints ${Math.round(W)} mm wide. ${!fits ? 'Too big for A4. Try the next scale.' : W < 60 ? 'It fits, but it is too small to read well.' : 'It fits, and people can read it.'}`; read.classList.toggle('win', fits && W >= 60); };
+    chips(box, K.map(v => '1:' + v), i => { k = i; go(); }, 1);
+    slider(box, 'Room width', 3, 12, w, .5, v => v + ' m', v => { w = v; go(); }); slider(box, 'Room depth', 3, 10, h, .5, v => v + ' m', v => { h = v; go(); }); go();
+  },
   graph(el, o) {
     const [s, box, read] = frame(el, [600, 130], o.say); el.classList.add('two');
     let f, c; const x = p => 50 + 500 * p;
@@ -291,6 +300,8 @@ const LAB = {
 
 // The three-minute taster on each path page
 const TASTE = {
+  load: ['order', { ask: 'The weight on a roof has to reach the ground. Put its journey in order.', items: ['Roof slab', 'Beam', 'Column', 'Foundation', 'Soil'] }],
+  scale: ['scale', {}],
   sql: ['sql', {}], ads: ['ads', {}], layout: ['layout', {}], contrast: ['contrast', {}], cut: ['cut', {}], bounce: ['bounce', {}],
   phish: ['spot', { n: 4, ask: 'This email arrives at work. Tap the four signs that it is fake.', parts: [['From: Accounts &lt;accounts@n0rthpay-support.co&gt;', 1, 'A zero instead of an “o”, and a strange address.'], ['Subject: Your invoice', 0], ['Dear customer,', 1, 'A company that bills you knows your name.'], ['Your account will be closed in 2 hours.', 1, 'Rushing you is how they stop you thinking.'], ['You can view past invoices at any time.', 0], ['Confirm your password here to keep it open.', 1, 'No honest company asks for your password.'], ['Thank you for your business.', 0]] }],
   aicheck: ['spot', { n: 2, ask: 'An AI tool summarised this receipt. Two of its sentences are wrong. Tap them.', src: '<div class="stage out">Rice, 2 bags: 30\nOil, 1 bottle: 12\nSoap, 4 bars: 8\nTotal: 50</div>', parts: [['There are three kinds of item.', 0], ['The rice cost 30.', 0], ['The total is 48.', 1, '30 + 12 + 8 is 50. AI often slips on sums.'], ['Four bars of soap were bought.', 0], ['The shop gave a 10% discount.', 1, 'The receipt never says that. The AI made it up.']] }],

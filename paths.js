@@ -55,10 +55,22 @@ const V = {
   upwork5: ['T4UiuTEmVqg', 'How to get your first 5 jobs on Upwork', 'Ryan & Matt Data Science', 'RyanAndMattDataScience', 28],
   cv42: ['VzKE5KwVeX8', 'How to write a CV to get a remote job', 'Virtual Internships', 'VirtualInternships', 42],
   cv72: ['GoJBGbP4wNo', 'Create a Winning Resume and Online Profile for Remote Jobs', 'Mia Juan', 'miajuan26', 72],
-  cv8: ['Xb3JSJd5MyA', 'How to Write a Resume for Remote Jobs', 'Sho Dewan', 'workhap', 8]
+  cv8: ['Xb3JSJd5MyA', 'How to Write a Resume for Remote Jobs', 'Sho Dewan', 'workhap', 8],
+  // Added 29 December 2026, checked the same day
+  cad16: ['UThoe3Vbe6U', 'AutoCAD 2024 Basic 2D Floor Plan For Beginner', 'Mufasu CAD', 'MufasuCAD', 16],
+  cad: ['VtLXKU1PpRU', 'AutoCAD for Beginners: Full University Course', 'freeCodeCamp', 'freecodecamp', 378],
+  revit: ['chom9hiewXI', 'Autodesk Revit: Full Beginner Course', 'Balkan Architect', 'balkanarchitect', 82],
+  revtips: ['ByibU4ZMiNU', '10 Beginner Revit Tips!', 'Balkan Architect', 'balkanarchitect', 11],
+  revdoc: ['fvR4KB_XIdk', 'How to Create ALL Documentation in Revit', 'Balkan Architect', 'balkanarchitect', 19],
+  revprint: ['gr8AGOqELbE', 'Scale and Print (Export to PDF) Setup in Revit', 'Balkan Architect', 'balkanarchitect', 10],
+  // Added 30 December 2026, checked the same day
+  orion14: ['oc6bf_ESOVY', 'Orion Complete Structural Design For Beginners', 'Phyize', 'iamphyize', 14],
+  orion78: ['K7jWg3Po_fc', 'Orion 18 complete design, best for beginners', 'Greytest Design Consult', 'Greytestdesignconsult', 78],
+  prota: ['0iaaE9kqKFo', 'Complete ProtaStructure Tutorial 101', 'SamGoz Engineering', 'SamGozEngineering', 165],
+  prota42: ['_It4gAFWAck', 'ProtaStructure Tutorial for Beginners', 'JOSHUADDESIGNER', 'Joshua_d_designer', 42]
 };
 
-const GROUPS = { ai: 'Work with AI', data: 'Data and tech careers', build: 'Build software', biz: 'Business and marketing', make: 'Design and content' };
+const GROUPS = { ai: 'Work with AI', data: 'Data and tech careers', build: 'Build software', biz: 'Business and marketing', make: 'Design and content', bldg: 'Buildings and engineering' };
 
 // dev: phone = phone is enough. 1-4 = laptop needed from that stage. s: [title, main videos, project, AI step, go-deeper videos]
 const PATHS = [
@@ -160,6 +172,21 @@ const PATHS = [
       ['Edit properly', ['capcut'], 'Make three versions of one video, each with a different first two seconds. Ask five people which they would watch.', 'Ask AI for ten openings. Film the best one, and one of your own.'],
       ['Design the look', ['canva'], 'Make a cover style and a caption style. Use them on five videos.', 'Ask AI what is inconsistent across your five covers.'],
       ['Thirty days of posting', [], 'Post twelve videos in a month, or film four for a business. Write down what people watched to the end.', 'Give AI your numbers and ask what to test next. Test one thing.']] },
+{ id: 'struct', g: 'bldg', t: 'Structural design with Orion', dev: 1, chk: '30 December 2026', out: 'Model, analyse and detail a concrete building in Orion, then in ProtaStructure.', sell: 'Modelling and drawing support for a structural engineer', role: 'Structural design assistant, graduate engineer, detailer',
+  note: 'For people studying or working in civil engineering. These are paid programs, but ProtaStructure has a free trial and a free student version. Practice work is not for building: a registered engineer must check and sign real designs.',
+  ai: 'AI can explain a warning message. It can’t take responsibility for a beam. Check every result by hand and with an engineer.',
+  lab: 'load',
+  s: [['Your first small building', ['orion14'], 'Model a simple one-storey building with columns, beams and slabs. Save a picture of the model.', 'Ask AI to explain each warning you got. Check its answer in your textbook.'],
+      ['A complete design in Orion', ['orion78'], 'Design a two-storey house from a floor plan. Work out one beam by hand and compare it with the program.', 'Ask AI why your hand answer and the program differ. Find out which one is right, and why.'],
+      ['Move to ProtaStructure', ['prota'], 'Rebuild the same house in ProtaStructure and export the drawings as a PDF.', 'Ask AI for a list of things to check before you trust a model. Go through it line by line.', ['prota42']]] },
+{ id: 'cad', g: 'bldg', t: 'AutoCAD and Revit', dev: 1, chk: '29 December 2026', out: 'Draw floor plans, model a house in 3D and print drawings people can read.', sell: 'Turning a hand sketch into a clean, scaled floor plan', role: 'CAD drafter, Revit technician, architect’s assistant',
+  note: 'Both programs are paid, but Autodesk gives eligible students free one-year access. Revit runs on Windows, not directly on a Mac.',
+  ai: 'AI can suggest a layout. It hasn’t measured the room, and it won’t notice that the door hits the bed. Leave structure and safety to a qualified professional.',
+  lab: 'scale',
+  s: [['Your first floor plan', ['cad16'], 'Measure one real room with a tape. Draw it in AutoCAD with its door and window in the right place.', 'Ask AI which measurements people forget to take. Go back and check yours.'],
+      ['AutoCAD, properly', ['cad'], 'Draw a two-bedroom home with layers, dimensions and room names. Keep it on one page.', 'Describe your plan to AI and ask what a builder would still need to know. Add what is really missing.'],
+      ['Model a house in Revit', ['revit'], 'Rebuild your two-bedroom plan in Revit with walls, doors, windows and a roof.', 'Ask AI to list reasons a room might not work, such as light, doors and furniture. Check each one in your model.', ['revtips']],
+      ['Drawings someone can use', ['revdoc', 'revprint'], 'Make a small set as one PDF: the plan, two outside views and a section, all to scale.', 'Ask AI for a checklist for a drawing set. Check every page against it yourself.']] },
 { id: 'motion', g: 'make', t: 'Motion design', dev: 1, own: 1, out: 'Animate logos, text and short explainers in After Effects.', sell: 'A logo animation for a business that posts video', role: 'Motion designer, video editor',
   ai: 'AI can generate a moving clip. Timing that fits a brand, down to the frame, still takes someone who understands motion.',
   lab: 'bounce',
