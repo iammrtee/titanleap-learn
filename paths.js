@@ -299,5 +299,6 @@ const EARN = [
   ['Someone’s inbox and calendar', 'va'], ['A safety check for a small office', 'cyber']
 ];
 
-// Photos of TitanLeap Hub. Put the files in the hub folder and list them here: ['hub/1.jpg', 'What it shows']
-const HUB_PHOTOS = [];
+// Photos of TitanLeap Hub. Put the files in the hub folder and list them here: ['file name', 'What it shows']
+const HUB_PHOTOS = [['hub-1.jpg', 'A man typing on a laptop in a room with blue light'], ['hub-2.jpg', 'A woman with earphones in, working on a laptop at a desk'], ['hub-3.jpg', 'A speed test at the hub showing 160 Mbps']];
+const HUB_VIDEO = ['hub.mp4', 'hub-poster.jpg'];
