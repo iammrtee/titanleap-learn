@@ -300,5 +300,5 @@ const EARN = [
 ];
 
 // Photos of TitanLeap Hub. Put the files in the hub folder and list them here: ['file name', 'What it shows']
-const HUB_PHOTOS = [['hub-1.jpg', 'A man typing on a laptop in a room with blue light'], ['hub-2.jpg', 'A woman with earphones in, working on a laptop at a desk'], ['hub-3.jpg', 'A speed test at the hub showing 160 Mbps']];
+const HUB_PHOTOS = [['hub-smile.jpg', 'A woman smiling with her hands open behind her laptop'], ['hub-speed.jpg', 'A speed test at the hub showing 160 Mbps'], ['hub-desk.jpg', 'A man typing on a laptop in a room with blue light']];
 const HUB_VIDEO = ['hub.mp4', 'hub-poster.jpg'];
